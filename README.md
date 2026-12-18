@@ -1,91 +1,92 @@
-# Lumi — Pixel-art AI assistant for your desktop (Windows & Linux)
+# Lumi, a pixel art assistant for your desktop (Windows & Linux)
 
-**Open-source project** under the [MIT](LICENSE) license: all the code and
-assets live in this repository — feel free to study, modify, distribute and
-contribute.
+Open source under the [MIT](LICENSE) license. All the code and assets are
+right here in this repository, so feel free to study, modify, distribute
+and contribute.
 
 *Leia em [português](README.pt-BR.md).*
 
-Lumi is a Tamagotchi-style assistant that lives on your desktop: a **cyan
-cursor inside a fluffy pixel-art cloud** that chats with you, speaks out
-loud, changes expressions, walks around the screen and **actually acts on
-your PC** using function calling + computer vision.
+Lumi is a little assistant in Tamagotchi style that lives on your desktop.
+She is a cyan cursor inside a fluffy pixel art cloud. She chats with you,
+speaks out loud, changes expressions, walks around the screen and really
+acts on your PC using function calling and computer vision.
 
 ![Lumi](assets/lumi.ico)
 
-## What it does
+## What she does
 
-- **Chats** in a small chat window and answers **by voice** (TTS)
-- **Changes expressions** (happy, sad, surprised, thinking, talking), blinks
-  and bounces around like a Tamagotchi
-- **Walks across the screen** on its own or heading to wherever you asked
-- **Really clicks** on your PC, three ways:
-  - by description: "click the send button" (it looks at the screen and
-    finds the target)
-  - by coordinates: "click at (500, 300)"
-  - pointing mode: you click the target and it walks there, animates and
-    clicks
-- **Types text** (with accents) into fields, windows and boxes
-- **Presses Enter** and **scrolls** pages
-- **Sees your screen** (screenshot → vision model) and describes what is on
-  it when you ask
-- **Finds elements** by description and computes exact coordinates before
-  clicking
-- Has a **floating cursor** you can drag around for quick clicks
-- With a webcam, it **follows your face with its eyes** (optional)
+She talks to you in a small chat window and answers by voice. Her
+expression changes while she talks (happy, sad, surprised, thinking), she
+blinks and bounces around like a Tamagotchi, and she walks across the
+screen on her own or heads to wherever you asked.
+
+She clicks for real, in three ways. You can describe the target ("click
+the send button" and she looks at the screen to find it), give coordinates
+("click at (500, 300)") or use pointing mode, where you click the target
+and she walks there, animates and clicks it herself.
+
+She also types text (with accents) into fields and boxes, presses Enter
+and scrolls pages. She can take a screenshot and describe what is on your
+screen when you ask, find elements by description and compute exact
+coordinates before clicking. There is a floating cursor you can drag
+around for quick clicks, and with a webcam she follows your face with her
+eyes (optional).
 
 ## How to use
 
-Requires Python 3.8+.
+Requires Python 3.8 or newer.
 
 ```bash
 git clone https://github.com/Felipe057a/lumi-assistente0.git
-cd lumi-assistente
+cd lumi-assistente0
 python lumi_assistente.py
 ```
 
-On the first run a setup window appears: pick the **provider** (Z.ai/GLM,
-OpenAI, OpenRouter, or any compatible URL you type in), paste your **API
-key** and confirm the models. The key is saved only on your computer —
+On the first run a setup window appears. Pick the provider (Z.ai/GLM,
+OpenAI, OpenRouter or any compatible URL you type in), paste your API key
+and confirm the models. The key is saved only on your computer, in
 `%APPDATA%\Lumi\config.json` on Windows or `~/.config/lumi/config.json` on
-Linux — never in the code.
+Linux, never in the code.
 
 ### On Linux
 
-Works on **X11** sessions (Wayland is not supported yet for the simulated
-mouse/keyboard):
+Works on X11 sessions. Wayland is not supported yet for the simulated
+mouse and keyboard.
 
 ```bash
-sudo apt install xdotool        # typing (with accents) and clicks
-pip install pillow              # so it can see the screen
-sudo apt install espeak         # voice (optional)
+sudo apt install xdotool
+pip install pillow
+sudo apt install espeak
 python lumi_assistente.py
 ```
 
+xdotool handles the typing (with accents) and the clicks, Pillow lets her
+see the screen and espeak gives her a voice (optional).
+
 ### Supported providers
 
-Any OpenAI-compatible chat-completions endpoint works (LM Studio, Ollama's
-OpenAI mode, Groq, etc.) — choose **"Compatible (custom URL)"** and enter the
-full URL ending in `/chat/completions`.
+Any OpenAI compatible chat completions endpoint works (LM Studio, Ollama
+in OpenAI mode, Groq and others). Choose "Compatible (custom URL)" and
+enter the full URL ending in `/chat/completions`.
 
 ### Optional extras
 
 ```bash
-pip install pyttsx3         # better local TTS voice
-pip install opencv-python   # follow your face with the webcam
+pip install pyttsx3
+pip install opencv-python
 ```
 
-Without them, Lumi uses the system voice (PowerShell on Windows, espeak on
-Linux) and skips the webcam.
+pyttsx3 gives her a better local voice and opencv-python enables the
+webcam. Without them Lumi uses the system voice (PowerShell on Windows,
+espeak on Linux) and skips the webcam.
 
-## Using it
+## Using her
 
-- **Left-click Lumi** → opens the chat window
-- **Right-click Lumi** → menu (click where I point, floating cursor,
-  webcam, configure AI, quit)
-- **Drag** to move her around
+Left click on Lumi to open the chat window. Right click for the menu, with
+pointing mode, the floating cursor, the webcam, the AI settings and quit.
+Drag her anywhere to move her around.
 
-Example prompts in the chat:
+Example prompts for the chat.
 
 ```
 click the send button
@@ -95,68 +96,66 @@ type good morning in the field
 what do you see on the screen?
 ```
 
-You can follow what she is doing through the messages in the chat itself
-(e.g. `🛠 click_on`, `🛠 look_screen`).
+You can follow what she is doing in the chat itself, where each tool shows
+up as a message (like `🛠 click_on` or `🛠 look_screen`).
 
 ## Permissions
 
-Two things she never does without you confirming in a popup:
-
-- **Looking at the screen** (taking a screenshot and sending it to the AI) —
-  popup with "Always allow", "Just this once" and "Never", plus a
-  "Remember my choice" checkbox
-- **Pressing Enter** — same popup, same logic, because Enter can send
-  something you didn't mean to
+Two things never happen without you confirming in a popup. The first is
+looking at your screen, meaning a screenshot sent to the AI. The popup
+offers "Always allow", "Just this once" and "Never", plus a "Remember my
+choice" checkbox. The second is pressing Enter, with the same popup and
+the same logic, because Enter can send something you didn't mean to.
 
 ## ⚠️ Warning
 
-Lumi is an AI model reading screenshots and clicking on its own: **it can
-make mistakes** — clicking the wrong spot, typing where it shouldn't and,
-as a result, **closing windows or losing what you were doing** (unsaved
-work, for example). Use it for tasks you don't mind redoing, and be careful
-near unsaved work.
+Lumi is an AI model reading screenshots and clicking on its own, so it can
+make mistakes. It may click the wrong spot, type where it shouldn't and,
+as a result, close windows or lose what you were doing (unsaved work, for
+example). Use it for tasks you don't mind redoing and be careful near
+unsaved work.
 
-## What it does NOT do on your PC
+## What she does NOT do on your PC
 
-To set expectations right, what is out of its reach today:
+To set expectations right, here is what is out of her reach today.
 
-- **Does not open programs by name** — there is no "open Chrome" tool in
-  the code; the closest it gets is clicking the Start menu and icons it can
-  see on the screen, like a finger would
-- **Does not use keyboard shortcuts** (Ctrl+C, Alt+Tab, Win+D...) — the only
-  key it presses is Enter, and only with your permission
-- **Does not read, move or delete files** — it cannot see your disk, only
-  the screen
-- **Does not run commands** in a terminal, PowerShell or CMD
-- **Does not hear you** — input is keyboard only, through the chat window
-- **Does not watch your screen constantly** — it only takes a screenshot
-  when it is about to act or when you ask, always with your permission
-- **Does not always get it right** — its vision is an AI model reading a
-  screenshot; on very busy screens it may get confused and click wrong
-  (that's what pointing mode is for)
+She does not open programs by name. There is no "open Chrome" tool in the
+code, so the closest she gets is clicking the Start menu and icons she can
+see on the screen, like a finger would. She does not use keyboard
+shortcuts (Ctrl+C, Alt+Tab, Win+D and so on), the only key she presses is
+Enter, and only with your permission. She cannot read, move or delete
+files, since she only sees the screen, never your disk. She does not run
+commands in a terminal, PowerShell or CMD. She does not hear you, input is
+keyboard only through the chat window. She never watches your screen
+constantly, she only takes a screenshot when she is about to act or when
+you ask, always with your permission. And she does not always get it
+right, since her vision is an AI model reading a screenshot, so on very
+busy screens she may get confused and click wrong (that is what pointing
+mode is for).
 
 ## Repository structure
 
 ```
 lumi-assistente0/
-├── lumi_assistente.py    # all of Lumi: pet, chat, tools, vision and TTS
+├── lumi_assistente.py    # all of Lumi (pet, chat, tools, vision and TTS)
 ├── assets/
-│   └── lumi.ico          # pixel-art icon (cloud + cyan cursor)
+│   └── lumi.ico          # pixel art icon (cloud with a cyan cursor)
 ├── README.md             # this file
 ├── README.pt-BR.md       # Portuguese version
 ├── LICENSE               # MIT
-├── requirements.txt      # optional: pyttsx3, opencv-python (pillow on Linux)
+├── requirements.txt      # optional (pyttsx3, opencv-python, pillow on Linux)
 └── .gitignore            # protects config.json and local keys
 ```
 
-The provider/key configuration **never lives in the repository** — everyone
-who runs it creates their own in `%APPDATA%\Lumi\config.json` (Windows) or
-`~/.config/lumi/config.json` (Linux) on first use.
+The provider and key configuration never lives in the repository. Everyone
+who runs Lumi creates their own config on first use, at
+`%APPDATA%\Lumi\config.json` (Windows) or `~/.config/lumi/config.json`
+(Linux).
 
 ## Contributors
 
-- **Felipe057a**
+**Felipe057a**
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
