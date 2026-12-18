@@ -1,0 +1,5 @@
+# Núcleo: apenas a biblioteca padrão do Python — nada obrigatório!
+
+# Opcionais (melhoram a experiência):
+# pyttsx3          # voz TTS local (em vez do PowerShell do Windows)
+# opencv-python    # seguir seu rosto com a webcam

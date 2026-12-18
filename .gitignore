@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Configuração local (NUNCA commitar chaves de API)
+config.json
+lumi_prefs.json
+*.local.json
+.env
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
