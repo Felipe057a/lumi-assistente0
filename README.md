@@ -39,7 +39,7 @@ your PC** using function calling + computer vision.
 Requires Python 3.8+.
 
 ```bash
-git clone https://github.com/Felipe01000001/lumi-assistente.git
+git clone https://github.com/Felipe057a/lumi-assistente0.git
 cd lumi-assistente
 python lumi_assistente.py
 ```
@@ -138,7 +138,7 @@ To set expectations right, what is out of its reach today:
 ## Repository structure
 
 ```
-lumi-assistente/
+lumi-assistente0/
 ├── lumi_assistente.py    # all of Lumi: pet, chat, tools, vision and TTS
 ├── assets/
 │   └── lumi.ico          # pixel-art icon (cloud + cyan cursor)
@@ -155,7 +155,7 @@ who runs it creates their own in `%APPDATA%\Lumi\config.json` (Windows) or
 
 ## Contributors
 
-- **Felipe01000001**
+- **Felipe057a**
 
 ## License
 

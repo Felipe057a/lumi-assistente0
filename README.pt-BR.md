@@ -36,7 +36,7 @@ usando *function calling* + visão computacional.
 Requer Python 3.8+.
 
 ```bash
-git clone https://github.com/Felipe01000001/lumi-assistente.git
+git clone https://github.com/Felipe057a/lumi-assistente0.git
 cd lumi-assistente
 python lumi_assistente.py
 ```
@@ -134,7 +134,7 @@ Para não criar expectativa errada, o que está fora do alcance dela hoje:
 ## Estrutura do repositório
 
 ```
-lumi-assistente/
+lumi-assistente0/
 ├── lumi_assistente.py    # a Lumi inteira: pet, chat, ferramentas, visão e TTS
 ├── assets/
 │   └── lumi.ico          # ícone pixel-art (nuvem + cursor ciano)
@@ -151,7 +151,7 @@ pessoa que rodar cria a sua em `%APPDATA%\Lumi\config.json` (Windows) ou
 
 ## Contribuidores
 
-- **Felipe01000001**
+- **Felipe057a**
 
 ## Licença
 
