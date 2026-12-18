@@ -677,7 +677,9 @@ def clean_for_tts(text: str) -> str:
 def api_call_tools(messages):
     """API call with tool_calls support (returns the full dict)."""
     last = None
-    for attempt in range(5):
+    # Z.ai's free tier rate-limits aggressively (429 / code 1305):
+    # retry with a long, growing backoff before giving up.
+    for attempt in range(6):
         body = {
             "model": MODEL_CANDIDATES[0],
             "messages": messages,
@@ -703,14 +705,21 @@ def api_call_tools(messages):
             except Exception:
                 msg = str(e)
             last = f"{e.code}: {msg}"
+            if e.code in (401, 403):
+                raise RuntimeError(
+                    "your API key was rejected by the provider (error "
+                    f"{e.code}). Reopen the settings and enter a valid key.")
             if e.code in (429, 500, 503):
-                time.sleep(3 + attempt * 2)
+                time.sleep(min(60, 5 * (2 ** attempt)))  # 5,10,20,40,60s
                 continue
             raise RuntimeError(last)
+        except RuntimeError:
+            raise
         except Exception as e:
             last = str(e)
-            time.sleep(2)
-    raise RuntimeError(f"API failed ({last})")
+            time.sleep(min(30, 3 * (attempt + 1)))
+    raise RuntimeError("the AI service is overloaded right now "
+                       "(rate limit). Wait a minute and try again.")
 
 
 # ----------------------------------------------------------------------------
@@ -851,9 +860,11 @@ def take_screenshot():
 
 
 def _post_vision(content_parts, max_tokens=500):
-    """Calls the vision model (retries on 429)."""
+    """Calls the vision model (retries on 429 with a long backoff)."""
     last = None
-    for attempt in range(7):
+    # Z.ai's free vision model is often overloaded (429 / code 1305):
+    # retry patiently before reporting failure to the user.
+    for attempt in range(6):
         body = {
             "model": VISION_MODEL,
             "messages": [{"role": "user", "content": content_parts}],
@@ -878,13 +889,14 @@ def _post_vision(content_parts, max_tokens=500):
                 pass
             last = f"{e.code}: {body.decode('utf-8', 'ignore')[:120]}"
             if e.code in (429, 500, 503):
-                time.sleep(4 + attempt * 3)   # 4,7,10,13,16,19 s
+                time.sleep(min(60, 5 * (2 ** attempt)))  # 5,10,20,40,60s
                 continue
             raise RuntimeError(f"vision model failed ({last})")
         except Exception as e:
             last = str(e)
-            time.sleep(2)
-    raise RuntimeError(f"vision model overloaded ({last})")
+            time.sleep(min(30, 3 * (attempt + 1)))
+    raise RuntimeError("the vision service is overloaded right now "
+                       "(rate limit). Wait a minute and try again.")
 
 
 def _try_parse_json(s):
@@ -1812,7 +1824,7 @@ class LumiApp:
                     self._quick_click_fx(rx, ry)
                     real_mouse_click(rx, ry, double=True, blocking=True)
                     log.append(f"double click ({rx},{ry})")
-                elif acao in ("click", "click"):
+                elif acao == "click":
                     self._quick_click_fx(rx, ry)
                     real_mouse_click(rx, ry, blocking=True)
                     log.append(f"clicked ({rx},{ry})")
