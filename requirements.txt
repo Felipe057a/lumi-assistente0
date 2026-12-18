@@ -1,5 +1,8 @@
-# Núcleo: apenas a biblioteca padrão do Python — nada obrigatório!
+# Núcleo: apenas a biblioteca padrão do Python — nada obrigatório no Windows!
+
+# Necessário no Linux (para ela enxergar a tela):
+# pillow
 
 # Opcionais (melhoram a experiência):
-# pyttsx3          # voz TTS local (em vez do PowerShell do Windows)
+# pyttsx3          # voz TTS local (em vez do PowerShell do Windows / espeak)
 # opencv-python    # seguir seu rosto com a webcam
