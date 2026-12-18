@@ -1,5 +1,9 @@
 # Lumi — Assistente de IA pixelada para o Desktop (Windows)
 
+**Projeto open source** sob licença [MIT](LICENSE): todo o código e os
+assets estão aqui no repositório — sinta-se livre para estudar, modificar,
+distribuir e contribuir.
+
 A Lumi é uma assistente estilo Tamagotchi que vive no seu desktop: uma
 setinha de cursor ciano dentro de uma nuvem pixel-art que conversa com você,
 fala, muda de expressão, anda pela tela e age de verdade no seu PC.
