@@ -383,12 +383,34 @@ def save_prefs(prefs):
         pass
 
 def _set_transparent(win):
-    """'Cut-out' background (Windows; on Linux requires a compositor)."""
+    """'Cut-out' background: makes the TRANS color invisible (Windows
+    color-key; on Linux requires a compositor)."""
     try:
-        _set_transparent(win)
-        return True
+        win.attributes("-transparentcolor", TRANS)
     except Exception:
-        return False
+        pass
+    _overlay_catch_mode(win, False)
+
+
+def _overlay_catch_mode(win, catch):
+    """catch=True: window becomes nearly invisible (alpha) but still
+    receives ALL clicks — used by the full-screen pointing overlay.
+    catch=False: back to the normal color-key transparency."""
+    if not IS_WINDOWS:
+        return
+    for hwnd in _hwnds(win):
+        try:
+            if catch:
+                # LWA_ALPHA = 2: alpha 6/255 — invisible to the eye,
+                # still hit-testable, catches every click
+                ctypes.windll.user32.SetLayeredWindowAttributes(
+                    hwnd, 0, 6, 2)
+            else:
+                # LWA_COLORKEY = 1: TRANS pixels become invisible+pass-through
+                ctypes.windll.user32.SetLayeredWindowAttributes(
+                    hwnd, 0x000A0A0A, 0, 1)
+        except Exception:
+            pass
 
 
 GWL_EXSTYLE = -20
@@ -1293,6 +1315,18 @@ class LumiApp:
         self.root.bind("<Escape>", self._cancel_click_mode)
         self.pet.bind("<Escape>", self._cancel_click_mode)
         self._select_deadline = 0.0
+
+        # pointing-mode instruction banner (small opaque window)
+        self.banner = tk.Toplevel(self.root)
+        self.banner.overrideredirect(True)
+        self.banner.attributes("-topmost", True)
+        self.banner.configure(bg="#1E1E1E")
+        tk.Label(self.banner,
+                 text=">>  Click the target  (ESC cancels)  <<",
+                 bg="#1E1E1E", fg="white",
+                 font=("Courier New", 13, "bold"),
+                 padx=16, pady=10).pack()
+        self.banner.withdraw()
 
         # ---------------- pet interaction ----------------
         self.canvas.bind("<Button-1>", self._on_pet_press)
@@ -2222,19 +2256,17 @@ class LumiApp:
         self._select_deadline = time.time() + 60   # failsafe: 60 s
         self.overlay.deiconify()
         self.overlay.attributes("-topmost", True)
-        # re-applies the transparent color with the window already mapped (reliable fix)
-        _set_transparent(self.overlay)
-        # in pointing mode the overlay MUST receive the click
+        # switch to alpha mode: nearly invisible but catches EVERY click
+        # (color-key would let clicks pass through to the app below)
         self.root.update_idletasks()
+        _overlay_catch_mode(self.overlay, True)
+        # in pointing mode the overlay MUST receive the click
         set_click_through(self.overlay, False)
         self.ov.delete("all")
-        sw, sh = self.screen_w, self.screen_h
-        self.ov.create_rectangle(sw / 2 - 310, 18, sw / 2 + 310, 66,
-                                 fill="#1E1E1E", outline="#F5F5F0", width=3)
-        self.ov.create_text(
-            sw / 2, 42,
-            text=">>  Click the target  (ESC cancels)  <<",
-            fill="white", font=("Courier New", 13, "bold"))
+        self.banner.update_idletasks()
+        bw = self.banner.winfo_reqwidth()
+        self.banner.geometry(f"+{self.screen_w // 2 - bw // 2}+18")
+        self.banner.deiconify()
         self.overlay.focus_set()
 
     def _cancel_click_mode(self, _ev=None):
@@ -2242,6 +2274,8 @@ class LumiApp:
         self.pending_type = None
         self.ov.delete("all")
         self.overlay.withdraw()
+        self.banner.withdraw()
+        _overlay_catch_mode(self.overlay, False)
         set_click_through(self.overlay, True)
 
     def _on_overlay_click(self, ev):
@@ -2255,6 +2289,8 @@ class LumiApp:
         # during the click animation
         self.ov.delete("all")
         self.overlay.withdraw()
+        self.banner.withdraw()
+        _overlay_catch_mode(self.overlay, False)
         set_click_through(self.overlay, True)
 
         if pending:
