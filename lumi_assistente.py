@@ -36,6 +36,7 @@ import subprocess
 import threading
 import time
 import tkinter as tk
+import tkinter.font as tkfont
 import urllib.request
 import urllib.error
 import zlib
@@ -1337,6 +1338,8 @@ class LumiApp:
 
         self.menu = tk.Menu(self.root, tearoff=0, font=("Courier New", 10))
         self.menu.add_command(label="💬  Chat", command=self.show_chat)
+        self.menu.add_command(label="🤖  Agent mode (task + max steps)",
+                              command=self.open_agent_window)
         self.menu.add_command(label="👆  Click where I point",
                               command=self.start_click_mode)
         self.menu.add_command(label="🕹  Floating cursor",
@@ -1363,58 +1366,136 @@ class LumiApp:
             "or open the floating cursor."))
 
     # =====================================================================
-    # CHAT WINDOW
+    # CHAT WINDOW (message balloons + pill input)
     # =====================================================================
+    UI_FONT = "Segoe UI"
+
     def _build_chat(self):
-        header = tk.Frame(self.root, bg="#1E1E1E")
+        self.root.configure(bg="#16161C")
+        header = tk.Frame(self.root, bg="#1C1C24")
         header.pack(fill="x")
-        tk.Label(header, text="= LUMI =", bg="#1E1E1E", fg="#AED581",
-                 font=("Courier New", 15, "bold")).pack(pady=8)
+        tk.Label(header, text="☁ LUMI ☁", bg="#1C1C24", fg="#22D8EE",
+                 font=(self.UI_FONT, 15, "bold")).pack(pady=8)
 
-        self.log = tk.Text(
-            self.root, bg="#111111", fg="#E8E8E8", wrap="word",
-            font=("Courier New", 10), state="disabled", relief="flat",
-            padx=12, pady=10, insertbackground="#E8E8E8",
-            selectbackground="#4A7EBB")
-        self.log.pack(fill="both", expand=True, padx=10, pady=(10, 6))
+        # scrollable canvas that holds the message balloons
+        wrap = tk.Frame(self.root, bg="#16161C")
+        wrap.pack(fill="both", expand=True, padx=8, pady=(8, 2))
+        self.chat_canvas = tk.Canvas(wrap, bg="#16161C",
+                                     highlightthickness=0, bd=0)
+        self.chat_scroll = tk.Scrollbar(wrap, command=self.chat_canvas.yview,
+                                        width=10)
+        self.chat_canvas.configure(yscrollcommand=self.chat_scroll.set)
+        self.chat_scroll.pack(side="right", fill="y")
+        self.chat_canvas.pack(side="left", fill="both", expand=True)
+        self.chat_canvas.bind("<Configure>",
+                              lambda e: self._redraw_chat(keep_scroll=False))
+        self.chat_items = []          # list of [who, text]
+        self._tw_after = None
+        self._tw_index = None         # index of the message being typed
 
-        self.log.tag_config("you", foreground="#82B1FF",
-                            font=("Courier New", 10, "bold"))
-        self.log.tag_config("lumi", foreground="#AED581",
-                            font=("Courier New", 10, "bold"))
-        self.log.tag_config("msg", foreground="#E8E8E8",
-                            spacing1=2, spacing3=8)
-        self.log.tag_config("sys", foreground="#8A8A8A",
-                            font=("Courier New", 9, "italic"))
+        def _wheel(e):
+            self.chat_canvas.yview_scroll(-1 * (e.delta // 120), "units")
+        self.chat_canvas.bind("<MouseWheel>", _wheel)
 
-        entry_frame = tk.Frame(self.root, bg="#666666", bd=0)
-        entry_frame.pack(fill="x", padx=10, pady=(0, 4))
+        # pill-shaped input bar with a round send button
+        pill = tk.Canvas(self.root, height=52, bg="#16161C",
+                         highlightthickness=0, bd=0)
+        pill.pack(fill="x", padx=8, pady=(6, 0))
+        self.pill = pill
         self.entry = tk.Entry(
-            entry_frame, bg="#2A2A2A", fg="white", relief="flat",
-            insertbackground="white", font=("Courier New", 12))
-        self.entry.pack(fill="x", padx=2, pady=2, ipady=9)
+            pill, bg="#26262F", fg="#F2F2F2", relief="flat",
+            insertbackground="#22D8EE", font=(self.UI_FONT, 11),
+            highlightthickness=0)
         self.entry.bind("<Return>", lambda e: self.send_message())
+        self.entry.bind("<Control-a>", lambda e: (self.entry.select_range(0,
+                                                                       "end"),
+                                                  "break")[1])
+        self.entry.bind("<Button-3>", lambda e: self._entry_menu(e))
 
-        self._placeholder = "  > Type here and press Enter..."
+        # round send button drawn on the canvas
+        pill.bind("<Configure>", lambda e: self._layout_pill())
+        pill.bind("<Button-1>", self._pill_click)
+        pill.bind("<Motion>", self._pill_hover)
+        pill.bind("<Leave>", lambda e: self._pill_btn_fill("#3A3A46"))
+        self._pill_hovering = False
+
+        self._placeholder = "Type a message..."
         self._has_placeholder = True
         self.entry.insert(0, self._placeholder)
-        self.entry.config(fg="#777777")
+        self.entry.config(fg="#6E6E7A")
         self.entry.bind("<FocusIn>", self._clear_placeholder)
         self.entry.bind("<FocusOut>", self._put_placeholder)
 
-        tk.Button(self.root, text="[ SEND ]", command=self.send_message,
-                  bg="#558B2F", fg="white", relief="flat",
-                  font=("Courier New", 12, "bold"),
-                  activebackground="#689F38", activeforeground="white",
-                  cursor="hand2").pack(fill="x", padx=10, pady=(4, 10),
-                                       ipady=6)
+        tk.Label(self.root,
+                 text="🤖 agent mode: right click me on screen, "
+                      "or type 'agent: <task>'",
+                 bg="#16161C", fg="#5A5A66",
+                 font=(self.UI_FONT, 8)).pack(pady=(2, 6))
 
         self._chat_append("sys",
-                          "I have TOOLS! Try: 'open notepad' | "
-                          "'click the send button' | 'write good morning "
-                          "and press enter' | 'scroll the page up' | 'what "
-                          "do you see on screen?' | 'point' | 'open "
-                          "floating cursor'")
+                          "Try 'open notepad', 'click the send button', "
+                          "'write good morning and press enter', 'what do "
+                          "you see on screen?', 'point' or 'agent: open "
+                          "the calculator and type 2+2'")
+
+    def _entry_menu(self, e):
+        m = tk.Menu(self.root, tearoff=0, font=(self.UI_FONT, 9))
+        m.add_command(label="Paste", command=lambda: self.entry.event_generate(
+            "<<Paste>>"))
+        m.add_command(label="Copy", command=lambda: self.entry.event_generate(
+            "<<Copy>>"))
+        m.tk_popup(e.x_root, e.y_root)
+
+    def _layout_pill(self):
+        pill = self.pill
+        w = pill.winfo_width()
+        h = 52
+        pill.delete("pill", "btn")
+        if w < 60:
+            return
+        # rounded background
+        r = 16
+        x1, y1, x2, y2 = 0, 2, w - 10, h - 2
+        pts = (x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r,
+               x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
+               x1, y2, x1, y2 - r, x1, y1 + r, x1, y1)
+        pill.create_polygon(pts, smooth=True, fill="#26262F", outline="",
+                            tags="pill")
+        # entry inside the pill
+        btn_d = 38                     # button diameter
+        ex1, ex2 = 14, w - 14 - btn_d
+        pill.create_window(ex1, h // 2, window=self.entry, width=ex2 - ex1,
+                           height=30, tags="pill", anchor="w")
+        self.entry.configure(justify="left")
+        # round send button
+        cx = w - 14 - btn_d / 2
+        cy = h / 2
+        fill = "#22D8EE" if self._pill_hovering else "#3A3A46"
+        pill.create_oval(cx - btn_d / 2, cy - btn_d / 2,
+                         cx + btn_d / 2, cy + btn_d / 2,
+                         fill=fill, outline="", tags="btn")
+        pill.create_text(cx, cy, text="➤", fill="#0E1B1E" if
+                         self._pill_hovering else "#9A9AA6",
+                         font=(self.UI_FONT, 13, "bold"), tags="btn")
+        self._btn_center = (cx, cy, btn_d / 2)
+
+    def _pill_hover(self, e):
+        cx, cy, r = getattr(self, "_btn_center", (0, 0, 0))
+        inside = (e.x - cx) ** 2 + (e.y - cy) ** 2 <= r * r
+        if inside != self._pill_hovering:
+            self._pill_hovering = inside
+            self._layout_pill()
+
+    def _pill_btn_fill(self, color):
+        self._pill_hovering = False
+        self._layout_pill()
+
+    def _pill_click(self, e):
+        cx, cy, r = getattr(self, "_btn_center", (0, 0, 0))
+        if (e.x - cx) ** 2 + (e.y - cy) ** 2 <= r * r:
+            self.send_message()
+        else:
+            self.entry.focus_set()
 
     def show_chat(self):
         self.root.deiconify()
@@ -1437,53 +1518,106 @@ class LumiApp:
             self.entry.config(fg="#777777")
             self._has_placeholder = True
 
+    def _round_rect(self, c, x1, y1, x2, y2, r, fill, tags=()):
+        pts = (x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r,
+               x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
+               x1, y2, x1, y2 - r, x1, y1 + r, x1, y1)
+        return c.create_polygon(pts, smooth=True, fill=fill, outline="",
+                                tags=tags)
+
     def _chat_append(self, who, text, typewriter=False):
-        log = self.log
-        # if a "typewriter" is pending, finish it immediately
-        if getattr(self, "_tw_after", None):
+        # finish any pending typewriter first
+        if self._tw_after is not None and self._tw_index is not None:
             try:
                 self.root.after_cancel(self._tw_after)
             except Exception:
                 pass
+            self.chat_items[self._tw_index][1] = self._tw_full
             self._tw_after = None
-        if getattr(self, "_tw_rest", None):
-            log.configure(state="normal")
-            log.insert("end", self._tw_rest, "msg")
-            log.configure(state="disabled")
-            self._tw_rest = None
+            self._tw_index = None
 
-        log.configure(state="normal")
-        if who == "sys":
-            log.insert("end", f"— {text} —\n", "sys")
-            log.configure(state="disabled")
-            log.see("end")
-            return
-        name = "You" if who == "you" else "Lumi"
-        tag = "you" if who == "you" else "lumi"
-        log.insert("end", f"{name}:  ", tag)
-        if typewriter:
-            idx = [0]
-            self._tw_rest = None
+        self.chat_items.append([who, text])
+        idx = len(self.chat_items) - 1
+        if typewriter and who in ("you", "lumi"):
+            self._tw_index = idx
+            self._tw_full = text
+            self.chat_items[idx][1] = ""
+            self._tw_pos = [0]
 
             def step():
-                log.configure(state="normal")
-                end = min(idx[0] + 2, len(text))
-                log.insert("end", text[idx[0]:end], "msg")
-                log.configure(state="disabled")
-                log.see("end")
-                idx[0] = end
-                if end < len(text):
-                    self._tw_rest = text[idx[0]:]
-                    self._tw_after = self.root.after(18, step)
+                if self._tw_index is None:
+                    return
+                end = min(self._tw_pos[0] + 2, len(self._tw_full))
+                self._tw_pos[0] = end
+                self.chat_items[idx][1] = self._tw_full[:end]
+                self._redraw_chat()
+                if end < len(self._tw_full):
+                    self._tw_after = self.root.after(16, step)
                 else:
+                    self.chat_items[idx][1] = self._tw_full
                     self._tw_after = None
-                    self._tw_rest = None
-            self._tw_rest = text
+                    self._tw_index = None
+                    self._redraw_chat()
             step()
         else:
-            log.insert("end", f"{text}\n", "msg")
-            log.configure(state="disabled")
-            log.see("end")
+            self._redraw_chat()
+
+    def _redraw_chat(self, keep_scroll=True):
+        c = self.chat_canvas
+        c.delete("all")
+        w = max(c.winfo_width(), 320)
+        pad = 10
+        bubble_max = w * 0.72
+        font_you = tkfont.Font(family=self.UI_FONT, size=10)
+        font_sys = tkfont.Font(family=self.UI_FONT, size=8, slant="italic")
+        styles = {
+            "you": (font_you, "#EAF4FF", "#2E4A7A", "#6FA8DC"),
+            "lumi": (font_you, "#F0F7E6", "#2F4A2C", "#AED581"),
+        }
+        y = 8
+        for i, (who, text) in enumerate(self.chat_items):
+            if who == "sys":
+                txt = c.create_text(w // 2, y, text=f"— {text} —",
+                                    font=font_sys, fill="#8A8A96",
+                                    width=w - 2 * pad - 20, justify="center")
+                bb = c.bbox(txt)
+                y = bb[3] + 10
+                continue
+            font, fg, bg, namecol = styles[who]
+            # word wrap to fit the bubble
+            words = text.split(" ")
+            lines, cur = [], ""
+            for word in words:
+                trial = (cur + " " + word).strip()
+                if font.measure(trial) <= bubble_max - 24 or not cur:
+                    cur = trial
+                else:
+                    lines.append(cur)
+                    cur = word
+            lines.append(cur or " ")
+            lw = max(font.measure(ln) for ln in lines)
+            bw = min(lw + 24, bubble_max)
+            bh = len(lines) * font.metrics("linespace") + 18
+            if who == "you":
+                x2 = w - pad - 12
+                x1 = x2 - bw
+            else:
+                x1 = pad + 12
+                x2 = x1 + bw
+            name = "You" if who == "you" else "Lumi"
+            c.create_text(x1 if who == "lumi" else x2, y,
+                          text=name, font=tkfont.Font(
+                              family=self.UI_FONT, size=8, weight="bold"),
+                          fill=namecol,
+                          anchor="nw" if who == "lumi" else "ne")
+            y += 14
+            self._round_rect(c, x1, y, x2, y + bh, 12, bg)
+            c.create_text((x1 + x2) / 2, y + bh / 2, text="\n".join(lines),
+                          font=font, fill=fg, justify="left")
+            y += bh + 10
+        total = y + 16
+        c.configure(scrollregion=(0, 0, w, total))
+        c.yview_moveto(1.0)
 
     # =====================================================================
     # EXECUTABLE COMMANDS (interpreted before the API)
@@ -1495,6 +1629,15 @@ class LumiApp:
     def try_command(self, text):
         """Instant shortcuts. False = goes to the chat with tools."""
         t = text.lower().strip()
+
+        # ---- agent mode ----
+        if t == "agent mode" or t == "agent":
+            self.open_agent_window()
+            return True
+        m = re.match(r"^agent(?: mode)?[:,]\s*(.+)$", t)
+        if m:
+            self.run_agent_task(m.group(1).strip(), 10)
+            return True
 
         # ---- floating cursor ----
         if "cursor" in t:
@@ -1807,23 +1950,30 @@ class LumiApp:
     # =====================================================================
     # VISION AGENT (the model SEES the screen and acts)
     # =====================================================================
-    def _start_vision_agent(self, goal):
+    def _start_vision_agent(self, goal, max_steps=4, open_point_on_fail=True):
         if getattr(self, "agent_busy", False):
             self._local_reply("Hold on, I'm still busy with the previous task!")
             return
         self.agent_busy = True
+        self._agent_stop = False
         self.base_expr = "thinking"
         self.show_bubble("Looking at the screen...", secs=8)
         self._chat_append("sys", "👀 I'll look at the screen and do: " + goal)
-        threading.Thread(target=self._vision_agent_work, args=(goal,),
+        threading.Thread(target=self._vision_agent_work,
+                         args=(goal, max_steps, open_point_on_fail),
                          daemon=True).start()
 
-    def _vision_agent_work(self, goal):
+    def _vision_agent_work(self, goal, max_steps=4, open_point_on_fail=True):
         log = []
         try:
-            for step in range(4):
+            for step in range(max_steps):
+                if getattr(self, "_agent_stop", False):
+                    self.ui_queue.put(("reply",
+                                       "Stopped by the user, as requested."))
+                    return
                 self.ui_queue.put(
-                    ("agent", f"Step {step + 1}/4: looking at the screen..."))
+                    ("agent", f"Step {step + 1}/{max_steps}: "
+                              "looking at the screen..."))
                 shot = self._shot_if_allowed()
                 if shot is None:
                     self.ui_queue.put(
@@ -1880,18 +2030,115 @@ class LumiApp:
                 time.sleep(1.4)
 
             self.base_expr = "sad"
-            self.ui_queue.put(
-                ("reply", "I tried 4 steps and didn't finish. I opened the "
-                          "pointing mode so you can show me the target!"))
-            self.ui_queue.put(("point", None))
+            if open_point_on_fail:
+                self.ui_queue.put(
+                    ("reply", f"I tried {max_steps} steps and didn't "
+                              "finish. I opened the pointing mode so you "
+                              "can show me the target!"))
+                self.ui_queue.put(("point", None))
+            else:
+                self.ui_queue.put(
+                    ("reply", f"I tried {max_steps} steps and couldn't "
+                              "confirm the task is done. Want me to try "
+                              "again with more steps?"))
         except Exception as e:
             self.base_expr = "sad"
-            self.ui_queue.put(
-                ("reply", f"Couldn't use vision right now ({e}). "
-                          "I opened the pointing mode so you can guide me!"))
-            self.ui_queue.put(("point", None))
+            if open_point_on_fail:
+                self.ui_queue.put(
+                    ("reply", f"Couldn't use vision right now ({e}). "
+                              "I opened the pointing mode so you can "
+                              "guide me!"))
+                self.ui_queue.put(("point", None))
+            else:
+                self.ui_queue.put(
+                    ("reply", f"Something went wrong ({e})"))
         finally:
             self.agent_busy = False
+
+    # =====================================================================
+    # AGENT MODE (user sets a task and the max steps; Lumi runs it all)
+    # =====================================================================
+    def open_agent_window(self, task=""):
+        if getattr(self, "agent_win", None) is not None and \
+                self.agent_win.winfo_exists():
+            self.agent_win.lift()
+            self.agent_win.focus_set()
+            return
+        win = tk.Toplevel(self.root)
+        self.agent_win = win
+        win.title("Lumi agent mode")
+        win.geometry("420x250")
+        win.configure(bg="#16161C")
+        win.resizable(False, False)
+        win.attributes("-topmost", True)
+
+        tk.Label(win, text="🤖 Agent mode", bg="#16161C", fg="#22D8EE",
+                 font=(self.UI_FONT, 14, "bold")).pack(pady=(14, 2))
+        tk.Label(win, text="Give me a task and I'll keep acting on the "
+                           "screen until it is done\n(or the step limit "
+                           "is reached).", bg="#16161C", fg="#9A9AA6",
+                 font=(self.UI_FONT, 9), justify="center").pack(pady=2)
+
+        form = tk.Frame(win, bg="#16161C")
+        form.pack(fill="both", expand=True, padx=18, pady=8)
+        tk.Label(form, text="Task", bg="#16161C", fg="#E8E8E8",
+                 font=(self.UI_FONT, 10, "bold")).pack(anchor="w")
+        task_e = tk.Entry(form, bg="#26262F", fg="#F2F2F2", relief="flat",
+                          insertbackground="#22D8EE",
+                          font=(self.UI_FONT, 11), highlightthickness=0)
+        task_e.pack(fill="x", ipady=8, pady=(2, 10))
+        if task:
+            task_e.insert(0, task)
+
+        row = tk.Frame(form, bg="#16161C")
+        row.pack(fill="x")
+        tk.Label(row, text="Max steps", bg="#16161C", fg="#E8E8E8",
+                 font=(self.UI_FONT, 10, "bold")).pack(side="left")
+        steps_v = tk.StringVar(value="10")
+        steps = tk.Spinbox(row, from_=2, to=25, width=5, textvariable=steps_v,
+                           bg="#26262F", fg="#F2F2F2", relief="flat",
+                           insertbackground="#F2F2F2",
+                           buttonbackground="#26262F",
+                           font=(self.UI_FONT, 10))
+        steps.pack(side="left", padx=10, ipady=3)
+        self._agent_steps_spin = steps
+
+        def start():
+            task_txt = task_e.get().strip()
+            if not task_txt:
+                return
+            try:
+                n = max(2, min(25, int(steps_v.get())))
+            except Exception:
+                n = 10
+            win.withdraw()
+            self.show_chat()
+            self.run_agent_task(task_txt, n)
+
+        btns = tk.Frame(win, bg="#16161C")
+        btns.pack(pady=6)
+        tk.Button(btns, text="▶  Start", command=start,
+                  bg="#22D8EE", fg="#0E1B1E", relief="flat",
+                  font=(self.UI_FONT, 11, "bold"), cursor="hand2",
+                  activebackground="#4FE4F6", activeforeground="#0E1B1E",
+                  padx=18, pady=4).pack(side="left", padx=6)
+        tk.Button(btns, text="■  Stop", command=self._stop_agent,
+                  bg="#3A3A46", fg="#F2F2F2", relief="flat",
+                  font=(self.UI_FONT, 11), cursor="hand2",
+                  activebackground="#4A4A58", padx=18, pady=4)\
+            .pack(side="left", padx=6)
+        task_e.bind("<Return>", lambda e: start())
+        task_e.focus_set()
+
+    def run_agent_task(self, task, steps):
+        self._chat_append("sys",
+                          f"🤖 Agent mode: '{task}' with up to "
+                          f"{steps} steps")
+        self._start_vision_agent(task, max_steps=steps,
+                                 open_point_on_fail=False)
+
+    def _stop_agent(self):
+        self._agent_stop = True
 
     def _describe_screen(self):
         if getattr(self, "agent_busy", False):

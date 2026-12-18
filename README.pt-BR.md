@@ -32,6 +32,19 @@ coordenadas certinhas antes de clicar. Tem um cursor flutuante que você
 arrasta para cliques rápidos, e com webcam ela segue seu rosto com os
 olhos (opcional).
 
+O chat em si ficou com cara de aplicativo de mensagens, com balões de
+mensagens para você e para ela e uma barra de digitação limpa com um
+botão redondo de enviar.
+
+## Modo agente
+
+Para tarefas maiores existe o modo agente. Você dá uma tarefa só e define
+um número máximo de passos (2 a 25). Aí ela olha a tela, age, confere o
+resultado e repete, um passo por vez, até concluir a tarefa ou atingir o
+limite. Comece pelo menu do botão direito, pelo atalho "agent mode" no
+chat ou digitando "agent: sua tarefa aqui". Existe um botão de parar, e
+os mesmos popups de permissão de tela e de Enter valem pelo caminho.
+
 ## Como usar
 
 Requer Python 3.8 ou mais novo.
@@ -94,6 +107,7 @@ clique em (500, 300)
 abra a calculadora
 escreva bom dia no campo
 o que você vê na tela?
+agent: abra a calculadora e digite 2+2
 ```
 
 Você acompanha o que ela está fazendo pela própria conversa, onde cada

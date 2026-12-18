@@ -32,6 +32,19 @@ coordinates before clicking. There is a floating cursor you can drag
 around for quick clicks, and with a webcam she follows your face with her
 eyes (optional).
 
+The chat itself looks like a messenger app, with message balloons for you
+and for her and a clean input bar with a round send button.
+
+## Agent mode
+
+For bigger jobs there is agent mode. You give her one task and set a
+maximum number of steps (2 to 25). She then looks at the screen, acts,
+checks the result and repeats, one step at a time, until the task is done
+or the limit is reached. Start it from the right click menu, from the
+"agent mode" shortcut in the chat, or by typing "agent: your task here".
+There is a Stop button, and the same screen and Enter permission popups
+apply along the way.
+
 ## How to use
 
 Requires Python 3.8 or newer.
@@ -94,6 +107,7 @@ click at (500, 300)
 open the calculator
 type good morning in the field
 what do you see on the screen?
+agent: open the calculator and type 2+2
 ```
 
 You can follow what she is doing in the chat itself, where each tool shows
