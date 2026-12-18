@@ -2,17 +2,23 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
 .venv/
 venv/
+env/
 
 # Configuração local (NUNCA commitar chaves de API)
 config.json
 lumi_prefs.json
 *.local.json
 .env
+.env.*
 
 # SO / editor
 .DS_Store
 Thumbs.db
+desktop.ini
 .idea/
 .vscode/
+*.swp
