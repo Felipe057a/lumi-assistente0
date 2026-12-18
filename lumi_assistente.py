@@ -1,26 +1,26 @@
 # -*- coding: utf-8 -*-
 """
-LUMI — Assistente de IA pixelada (estilo Tamagotchi) para o Desktop (Windows)
+LUMI — Pixel-art AI assistant (Tamagotchi style) for the Desktop (Windows)
 ==============================================================================
-• Bichinho pixelado que anda pela tela, pisca e muda de expressão
-• Janelinha de conversa (janela principal): digite e ela responde
-  via IA (Z.ai/GLM, OpenAI, OpenRouter ou API compatível — você escolhe
-  o provedor e a chave no primeiro uso; nada fica no código)
-• Fala pelo alto-falante do PC e mexe a boca enquanto fala
-• Webcam (opcional): segue seu rosto com os olhos
-• Comandos que ela EXECUTA de verdade:
-    "clique aqui"            -> clica onde está o mouse
-    "clique em (x, y)"       -> anda até lá, anima e clica
-    "clique" (sem local)     -> entra no modo apontar
-    "escreva <texto>"        -> aponta o alvo, clica no campo e digita
-    "abrir cursor flutuante" -> mini cursor que você arrasta e clica rápido
-• Clique assistido: botão direito nela -> "Clicar onde eu apontar"
+• Pixel pet that walks around the screen, blinks and changes expression
+• Small chat window (main window): type and it replies
+  via AI (Z.ai/GLM, OpenAI, OpenRouter or compatible API — you pick
+  the provider and the key on first use; nothing is stored in the code)
+• Speaks through the PC speakers and moves its mouth while talking
+• Webcam (optional): follows your face with its eyes
+• Commands it REALLY executes:
+    "click here"             -> clicks where the mouse is
+    "click at (x, y)"        -> walks there, animates and clicks
+    "click" (no location)    -> enters pointing mode
+    "write <text>"           -> points at the target, clicks the field and types
+    "open floating cursor"   -> mini cursor you drag and quick-click
+• Assisted click: right-click on it -> "Click where I point"
 
-Dependências opcionais (funciona sem elas):
-  pip install pyttsx3        -> voz TTS local melhor
-  pip install opencv-python  -> seguir seu rosto com a webcam
+Optional dependencies (works without them):
+  pip install pyttsx3        -> better local TTS voice
+  pip install opencv-python  -> follow your face with the webcam
 
-Execute:  python lumi_assistente.py
+Run:  python lumi_assistente.py
 """
 
 import base64
@@ -42,7 +42,7 @@ import zlib
 import sys
 
 # ----------------------------------------------------------------------------
-# PLATAFORMA: Windows nativo; Linux via X11 (libX11) + xdotool + Pillow
+# PLATFORM: native Windows; Linux via X11 (libX11) + xdotool + Pillow
 # ----------------------------------------------------------------------------
 IS_WINDOWS = (os.name == "nt")
 IS_LINUX = sys.platform.startswith("linux")
@@ -50,7 +50,7 @@ if IS_WINDOWS:
     from ctypes import wintypes
 
 # ----------------------------------------------------------------------------
-# CONFIGURAÇÃO DO PROVEDOR DE IA — pedida no 1º uso, salva FORA do código
+# AI PROVIDER SETUP — asked on first use, saved OUTSIDE the code
 # ----------------------------------------------------------------------------
 PROVIDERS = {
     "Z.ai (GLM)": {
@@ -74,7 +74,7 @@ PROVIDERS = {
         "candidates": ["google/gemini-flash-1.5"],
         "thinking_off": False,
     },
-    "Compatível (URL própria)": {
+    "Compatible (custom URL)": {
         "api_url": "",
         "model_text": "",
         "model_vision": "",
@@ -101,7 +101,6 @@ API_URL = ""
 MODEL_CANDIDATES = []
 VISION_MODEL = ""
 THINKING_OFF = True
-_working_model = None
 
 
 def load_config():
@@ -135,9 +134,9 @@ def apply_config(cfg):
 
 
 def config_dialog(root):
-    """Diálogo (modal) de provedor + chave de API. Salva e aplica."""
+    """Modal dialog for provider + API key. Saves and applies."""
     win = tk.Toplevel(root)
-    win.title("Lumi — configuração da IA")
+    win.title("Lumi — AI setup")
     win.configure(bg="#202020")
     win.resizable(False, False)
     win.attributes("-topmost", True)
@@ -148,11 +147,11 @@ def config_dialog(root):
     except Exception:
         pass
 
-    tk.Label(win, text="= LUMI = configuração da IA", bg="#202020",
+    tk.Label(win, text="= LUMI = AI setup", bg="#202020",
              fg="#AED581",
              font=("Courier New", 13, "bold")).pack(pady=(12, 4))
-    tk.Label(win, text="Escolha o provedor e cole sua chave de API.\n"
-                       "Ela fica salva APENAS no seu computador.",
+    tk.Label(win, text="Choose the provider and paste your API key.\n"
+                       "It is saved ONLY on your computer.",
              bg="#202020", fg="#9E9E9E", font=("Courier New", 8),
              justify="center").pack(pady=(0, 10))
 
@@ -169,32 +168,32 @@ def config_dialog(root):
     m_vision = tk.StringVar()
     url_var = tk.StringVar()
 
-    lbl(0, "Provedor:")
+    lbl(0, "Provider:")
     om = tk.OptionMenu(form, prov_var, *PROVIDERS.keys())
     om.configure(bg="#353535", fg="#E0E0E0", font=("Courier New", 9),
                  activebackground="#454545", activeforeground="#FFFFFF",
                  highlightthickness=0, borderwidth=1)
     om.grid(row=0, column=1, sticky="w", pady=4)
 
-    lbl(1, "Chave de API:")
+    lbl(1, "API key:")
     key_entry = tk.Entry(form, show="*", width=38, bg="#161616",
                          fg="#AED581", insertbackground="#AED581",
                          font=("Courier New", 9), relief="flat")
     key_entry.grid(row=1, column=1, sticky="w", pady=4)
 
-    lbl(2, "URL da API:")
+    lbl(2, "API URL:")
     url_entry = tk.Entry(form, textvariable=url_var, width=38, bg="#161616",
                          fg="#E0E0E0", insertbackground="#E0E0E0",
                          font=("Courier New", 8), relief="flat")
     url_entry.grid(row=2, column=1, sticky="w", pady=4)
 
-    lbl(3, "Modelo (texto):")
+    lbl(3, "Model (text):")
     tk.Entry(form, textvariable=m_text, width=38, bg="#161616",
              fg="#E0E0E0", insertbackground="#E0E0E0",
              font=("Courier New", 9), relief="flat").grid(
         row=3, column=1, sticky="w", pady=4)
 
-    lbl(4, "Modelo (visão):")
+    lbl(4, "Model (vision):")
     tk.Entry(form, textvariable=m_vision, width=38, bg="#161616",
              fg="#E0E0E0", insertbackground="#E0E0E0",
              font=("Courier New", 9), relief="flat").grid(
@@ -209,7 +208,7 @@ def config_dialog(root):
     prov_var.trace_add("write", pick)
     pick()
 
-    # pré-preenche com a config atual (se o usuário abriu de novo)
+    # pre-fill with the current config (if the user opened it again)
     if API_KEY:
         for nome, p in PROVIDERS.items():
             if p.get("api_url") == API_URL or API_URL == p.get("api_url"):
@@ -227,7 +226,7 @@ def config_dialog(root):
     def salvar():
         p = PROVIDERS.get(prov_var.get(), {})
         cfg = {
-            "provedor": prov_var.get(),
+            "provider": prov_var.get(),
             "api_key": key_entry.get().strip(),
             "api_url": (url_var.get().strip() or p.get("api_url", "")),
             "model_text": m_text.get().strip(),
@@ -236,19 +235,19 @@ def config_dialog(root):
             "thinking_off": p.get("thinking_off", False),
         }
         if not cfg["api_key"]:
-            erro.config(text="Cole a sua chave de API!")
+            erro.config(text="Paste your API key!")
             return
         if not cfg["api_url"]:
-            erro.config(text="Informe a URL da API!")
+            erro.config(text="Enter the API URL!")
             return
         if not cfg["model_text"]:
-            erro.config(text="Informe o modelo de texto!")
+            erro.config(text="Enter the text model!")
             return
         save_config(cfg)
         apply_config(cfg)
         win.destroy()
 
-    tk.Button(win, text="Salvar e conversar com a Lumi", command=salvar,
+    tk.Button(win, text="Save and chat with Lumi", command=salvar,
               bg="#2E7D32", fg="white", activebackground="#388E3C",
               activeforeground="white", relief="flat", cursor="hand2",
               font=("Courier New", 10, "bold")).pack(pady=(6, 14))
@@ -257,7 +256,7 @@ def config_dialog(root):
 
 
 def ensure_config():
-    """Garante provedor/chave antes de iniciar: pede se ainda não houver."""
+    """Makes sure provider/key exist before starting: asks if missing."""
     cfg = load_config()
     if cfg:
         apply_config(cfg)
@@ -268,98 +267,98 @@ def ensure_config():
     root.mainloop()
     root.destroy()
     if not load_config():
-        raise SystemExit("Configuração cancelada — a Lumi precisa de um "
-                         "provedor e de uma chave de API.")
+        raise SystemExit("Setup canceled — Lumi needs a provider "
+                         "and an API key.")
 
 SYSTEM_PROMPT = (
-    "Você é a Lumi, uma assistente de IA pixelada estilo Tamagotchi que vive "
-    "na tela do computador do usuário. Você tem FERRAMENTAS para agir no PC: "
-    "olhar_tela (print e descrição), clicar_em (clica num elemento pela "
-    "descrição, com visão), localizar_na_tela (acha um elemento pela "
-    "descrição e devolve as coordenadas EXATAS em pixels da caixa dele — "
-    "use quando precisar calcular onde clicar, clicar perto/fora de algo, "
-    "ou saber o tamanho do elemento), clicar_coordenada, digitar_texto, "
-    "teclar_enter, rolar_pagina e abrir_modo_apontar. Quando o usuário pedir QUALQUER ação "
-    "no computador, USE as ferramentas — várias seguidas se precisar (fluxo "
-    "típico: olhar_tela → clicar_em → olhar_tela para conferir). Depois "
-    "responda em português do Brasil, MUITO curto (1-2 frases), dizendo o "
-    "que fez. Nunca use markdown. Se uma ferramenta falhar, tente outra "
-    "abordagem antes de desistir. IMPORTANTE: você NUNCA aperta Enter sem "
-    "o usuário confirmar num popup — se a resposta for NEGADO, não tente "
-    "apertar Enter de novo."
+    "You are Lumi, a pixel-art AI assistant in Tamagotchi style that lives "
+    "on the user's computer screen. You have TOOLS to act on the PC: "
+    "look_screen (screenshot and description), click_on (clicks an element by "
+    "description, with vision), locate_on_screen (finds an element by "
+    "description and returns the EXACT pixel coordinates of its box — "
+    "use it when you need to compute where to click, click near/outside "
+    "something, or know the element size), click_at, write_text, "
+    "press_enter, scroll_page and open_pointing_mode. When the user asks for ANY action "
+    "on the computer, USE the tools — several in a row if needed (typical "
+    "flow: look_screen → click_on → look_screen to check). Then "
+    "reply in English, VERY short (1-2 sentences), saying what "
+    "you did. Never use markdown. If a tool fails, try another "
+    "approach before giving up. IMPORTANT: you NEVER press Enter without "
+    "the user confirming in a popup — if the answer is DENIED, do not try "
+    "to press Enter again."
 )
 
-# definição das ferramentas (padrão OpenAI/z.ai)
+# tool definitions (OpenAI-compatible chat-completions standard)
 TOOLS = [
     {"type": "function", "function": {
-        "name": "olhar_tela",
-        "description": "Tira um print da tela AGORA e devolve a descrição "
-                       "do que está visível (janelas, botões, textos).",
+        "name": "look_screen",
+        "description": "Takes a screenshot of the screen RIGHT NOW and returns "
+                       "a description of what is visible (windows, buttons, texts).",
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
-        "name": "clicar_em",
-        "description": "Clica de verdade num elemento da tela identificado "
-                       "pela descrição (ex.: 'botão Enviar', 'ícone do "
-                       "Chrome', 'caixa de pesquisa do Google'). Usa visão "
-                       "computacional para achar as coordenadas.",
+        "name": "click_on",
+        "description": "Really clicks a screen element identified "
+                       "by its description (e.g. 'Send button', 'Chrome "
+                       "icon', 'Google search box'). Uses computer "
+                       "vision to find the coordinates.",
         "parameters": {"type": "object", "properties": {
-            "descricao": {"type": "string",
-                          "description": "descrição clara e visual do "
-                                         "elemento a clicar"}},
-            "required": ["descricao"]}}},
+            "description": {"type": "string",
+                          "description": "clear, visual description of the "
+                                         "element to click"}},
+            "required": ["description"]}}},
     {"type": "function", "function": {
-        "name": "localizar_na_tela",
-        "description": "Acha um elemento da tela pela descrição usando visão "
-                       "computacional e devolve as coordenadas em PIXELS da "
-                       "caixa dele (x1, y1 = canto; x2, y2 = canto oposto; "
-                       "centro pronto para clique). NÃO clica — só retorna "
-                       "as coordenadas para você calcular (ex.: clicar um "
-                       "pouco abaixo, dentro do campo, na borda etc.).",
+        "name": "locate_on_screen",
+        "description": "Finds a screen element by description using computer "
+                       "vision and returns the PIXEL coordinates of its "
+                       "box (x1, y1 = corner; x2, y2 = opposite corner; "
+                       "center ready to click). Does NOT click — only returns "
+                       "the coordinates so you can compute (e.g. click a "
+                       "little below, inside the field, on the edge etc.).",
         "parameters": {"type": "object", "properties": {
-            "descricao": {"type": "string",
-                          "description": "descrição clara e visual do "
-                                         "elemento a localizar"}},
-            "required": ["descricao"]}}},
+            "description": {"type": "string",
+                          "description": "clear, visual description of the "
+                                         "element to locate"}},
+            "required": ["description"]}}},
     {"type": "function", "function": {
-        "name": "clicar_coordenada",
-        "description": "Clica numa coordenada exata da tela (pixels).",
+        "name": "click_at",
+        "description": "Clicks at an exact screen coordinate (pixels).",
         "parameters": {"type": "object", "properties": {
             "x": {"type": "integer"}, "y": {"type": "integer"},
-            "duplo": {"type": "boolean",
-                      "description": "true para duplo clique"}},
+            "double": {"type": "boolean",
+                      "description": "true for double click"}},
             "required": ["x", "y"]}}},
     {"type": "function", "function": {
-        "name": "digitar_texto",
-        "description": "Digita texto no campo que estiver em foco (clique "
-                       "no campo primeiro com clicar_em).",
+        "name": "write_text",
+        "description": "Types text into whichever field has focus (click "
+                       "the field first with click_on).",
         "parameters": {"type": "object", "properties": {
-            "texto": {"type": "string"},
-            "apertar_enter": {"type": "boolean",
-                              "description": "true para apertar Enter "
-                                             "depois de digitar"}},
-            "required": ["texto"]}}},
+            "text": {"type": "string"},
+            "press_enter_key": {"type": "boolean",
+                              "description": "true to press Enter "
+                                             "after typing"}},
+            "required": ["text"]}}},
     {"type": "function", "function": {
-        "name": "teclar_enter",
-        "description": "Aperta a tecla Enter.",
+        "name": "press_enter",
+        "description": "Presses the Enter key.",
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
-        "name": "rolar_pagina",
-        "description": "Rola a página/janela com a rodinha do mouse.",
+        "name": "scroll_page",
+        "description": "Scrolls the page/window with the mouse wheel.",
         "parameters": {"type": "object", "properties": {
-            "direcao": {"type": "string",
-                        "enum": ["cima", "baixo"]},
-            "cliques": {"type": "integer",
-                        "description": "intensidade, padrão 3"}},
-            "required": ["direcao"]}}},
+            "direction": {"type": "string",
+                        "enum": ["up", "down"]},
+            "clicks": {"type": "integer",
+                        "description": "intensity, default 3"}},
+            "required": ["direction"]}}},
     {"type": "function", "function": {
-        "name": "abrir_modo_apontar",
-        "description": "Pede para o usuário apontar com o mouse o alvo do "
-                       "clique (use quando não encontrar o elemento).",
+        "name": "open_pointing_mode",
+        "description": "Asks the user to point at the click target with the "
+                       "mouse (use it when you cannot find the element).",
         "parameters": {"type": "object", "properties": {}}}},
 ]
 
 # ----------------------------------------------------------------------------
-# UTILIDADES / WIN32
+# UTILITIES / WIN32
 # ----------------------------------------------------------------------------
 TRANS = "#0a0a0a"
 
@@ -384,7 +383,7 @@ def save_prefs(prefs):
         pass
 
 def _set_transparent(win):
-    """Fundo 'recortado' (Windows; no Linux exige compositor)."""
+    """'Cut-out' background (Windows; on Linux requires a compositor)."""
     try:
         _set_transparent(win)
         return True
@@ -398,7 +397,7 @@ WS_EX_TRANSPARENT = 0x20
 
 
 def _hwnds(widget):
-    """HWNDs prováveis da janela do widget (toplevel + pai)."""
+    """Likely HWNDs of the widget's window (toplevel + parent)."""
     out = []
     try:
         out.append(int(widget.winfo_id(), 0) if isinstance(
@@ -414,7 +413,7 @@ def _hwnds(widget):
 
 
 def set_click_through(widget, enable: bool):
-    """Torna a janela 'atravessável' pelo mouse (Windows)."""
+    """Makes the window click-through for the mouse (Windows)."""
     if not IS_WINDOWS:
         return
     for hwnd in _hwnds(widget):
@@ -456,7 +455,7 @@ def get_mouse_pos():
 
 
 def real_mouse_click(x: int, y: int, double=False, blocking=False):
-    """Move o cursor e clica de verdade (nativo, sem pyautogui)."""
+    """Moves the cursor and really clicks (native, no pyautogui)."""
     def work():
         try:
             if IS_WINDOWS:
@@ -488,7 +487,7 @@ def real_mouse_click(x: int, y: int, double=False, blocking=False):
         threading.Thread(target=work, daemon=True).start()
 
 
-# ---- digitar texto de verdade (SendInput unicode) --------------------------
+# ---- really type text (SendInput unicode) ----------------------------------
 if IS_WINDOWS:
     PUL = ctypes.POINTER(ctypes.c_ulong)
 
@@ -562,7 +561,7 @@ def _type_sync(text: str, enter_after=False):
 
 
 def type_text(text: str, enter_after=False, blocking=False):
-    """Digita texto no que estiver em foco (com acentos) e aperta Enter."""
+    """Types text into the focused control (with accents) and presses Enter."""
     if blocking:
         _type_sync(text, enter_after)
     else:
@@ -571,7 +570,7 @@ def type_text(text: str, enter_after=False, blocking=False):
 
 
 # ----------------------------------------------------------------------------
-# LINUX (X11): mouse/teclado sem dependencias (libX11); xdotool p/ unicode
+# LINUX (X11): mouse/keyboard without dependencies (libX11); xdotool for unicode
 # ----------------------------------------------------------------------------
 _x11_lib = None
 _x11_disp = None
@@ -583,7 +582,7 @@ def _x11():
         import ctypes.util
         path = ctypes.util.find_library("X11")
         if not path:
-            raise RuntimeError("libX11 nao encontrada")
+            raise RuntimeError("libX11 not found")
         lib = ctypes.CDLL(path)
         lib.XOpenDisplay.restype = ctypes.c_void_p
         lib.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
@@ -611,12 +610,12 @@ def _x11():
     if _x11_disp is None:
         _x11_disp = _x11_lib.XOpenDisplay(None)
         if not _x11_disp:
-            raise RuntimeError("Nao consegui abrir o display X11")
+            raise RuntimeError("Could not open the X11 display")
     return _x11_lib, _x11_disp
 
 
 def mouse_scroll(delta):
-    """Rodinha do mouse (delta>0 = cima; delta<0 = baixo)."""
+    """Mouse wheel (delta>0 = up; delta<0 = down)."""
     if IS_WINDOWS:
         ctypes.windll.user32.mouse_event(0x0800, 0, 0, delta, 0)
         return
@@ -635,7 +634,7 @@ def mouse_scroll(delta):
 
 
 def _type_linux(text, enter_after):
-    """Digita no Linux: xdotool (unicode correto) ou XTest p/ ASCII."""
+    """Types on Linux: xdotool (correct unicode) or XTest for ASCII."""
     lib, dpy = _x11()
     if text:
         try:
@@ -675,59 +674,8 @@ def clean_for_tts(text: str) -> str:
 
 
 # ----------------------------------------------------------------------------
-# API z.ai
-# ----------------------------------------------------------------------------
-def chat_with_zai(history):
-    global _working_model
-    models = ([_working_model] if _working_model else []) + MODEL_CANDIDATES
-    last_err = None
-    for model in models:
-        for attempt in range(3):
-            body = {
-                "model": model,
-                "messages": [{"role": "system",
-                              "content": SYSTEM_PROMPT}] + history,
-                "max_tokens": 300,
-                "temperature": 0.8,
-            }
-            if THINKING_OFF:
-                body["thinking"] = {"type": "disabled"}
-            payload = json.dumps(body).encode("utf-8")
-            req = urllib.request.Request(
-                API_URL, data=payload, method="POST",
-                headers={
-                    "Authorization": f"Bearer {API_KEY}",
-                    "Content-Type": "application/json",
-                },
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=45) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                _working_model = model
-                content = data["choices"][0]["message"].get("content", "")
-                if content.strip():
-                    return content.strip()
-                return "Hmm, meus pensamentos vieram vazios... pode repetir?"
-            except urllib.error.HTTPError as e:
-                try:
-                    err = json.loads(e.read().decode("utf-8"))
-                    msg = err.get("error", {}).get("message", "")
-                except Exception:
-                    msg = str(e)
-                last_err = f"{e.code}: {msg}"
-                if e.code == 429:
-                    time.sleep(3)
-                    continue
-                if e.code != 400:
-                    break
-            except Exception as e:
-                last_err = str(e)
-                break
-    raise RuntimeError(f"API falhou ({last_err})")
-
-
 def api_call_tools(messages):
-    """Chamada à API com suporte a tool_calls (retorna o dict completo)."""
+    """API call with tool_calls support (returns the full dict)."""
     last = None
     for attempt in range(5):
         body = {
@@ -762,11 +710,11 @@ def api_call_tools(messages):
         except Exception as e:
             last = str(e)
             time.sleep(2)
-    raise RuntimeError(f"API falhou ({last})")
+    raise RuntimeError(f"API failed ({last})")
 
 
 # ----------------------------------------------------------------------------
-# CAPTURA DE TELA (ctypes/GDI nativo — o antivírus bloqueava o PowerShell)
+# SCREEN CAPTURE (native ctypes/GDI — the antivirus blocked PowerShell)
 # ----------------------------------------------------------------------------
 if IS_WINDOWS:
     class BITMAPINFOHEADER(ctypes.Structure):
@@ -800,7 +748,7 @@ def _virtual_screen():
 
 
 def _capture_gdi(vsx, vsy, vsw, vsh):
-    """Captura via GDI. Retorna (w, h, rgb_bytes top-down)."""
+    """Captures via GDI. Returns (w, h, top-down rgb_bytes)."""
     u32, g32 = ctypes.windll.user32, ctypes.windll.gdi32
     hdc = u32.GetDC(0)
     mem = g32.CreateCompatibleDC(hdc)
@@ -816,7 +764,7 @@ def _capture_gdi(vsx, vsy, vsw, vsh):
     bi.bmiHeader.biPlanes = 1
     bi.bmiHeader.biBitCount = 24
     bi.bmiHeader.biCompression = 0        # BI_RGB
-    stride = ((vsw * 3 + 3) // 4) * 4     # linhas alinhadas em 4 bytes
+    stride = ((vsw * 3 + 3) // 4) * 4     # rows aligned to 4 bytes
     buf = ctypes.create_string_buffer(stride * vsh)
     g32.GetDIBits(mem, bmp, 0, vsh, buf, ctypes.byref(bi), 0)  # BGR
 
@@ -825,7 +773,7 @@ def _capture_gdi(vsx, vsy, vsw, vsh):
     g32.DeleteDC(mem)
     u32.ReleaseDC(0, hdc)
 
-    # remove padding e converte BGR -> RGB
+    # remove padding and convert BGR -> RGB
     out = bytearray(vsw * vsh * 3)
     src = memoryview(buf.raw)
     for y in range(vsh):
@@ -839,7 +787,7 @@ def _capture_gdi(vsx, vsy, vsw, vsh):
 
 
 def _png_encode(w, h, rgb):
-    """Encoder PNG mínimo (8-bit RGB) usando zlib puro."""
+    """Minimal PNG encoder (8-bit RGB) using pure zlib."""
     raw = bytearray()
     row_len = w * 3
     for y in range(h):
@@ -856,7 +804,7 @@ def _png_encode(w, h, rgb):
 
 
 def _decimate(rgb, w, h, f):
-    """Reduz a imagem por fator inteiro f (pega 1 pixel a cada f)."""
+    """Shrinks the image by integer factor f (takes 1 pixel every f)."""
     nw, nh = w // f, h // f
     out = bytearray(nw * nh * 3)
     for y in range(nh):
@@ -874,11 +822,11 @@ def _decimate(rgb, w, h, f):
 
 
 def take_screenshot():
-    """Print da tela -> {'b64','w','h','left','top','vw','vh'} (PNG)."""
+    """Screenshot of the screen -> {'b64','w','h','left','top','vw','vh'} (PNG)."""
     vsx, vsy, vsw, vsh = _virtual_screen()
     rgb = None
     try:
-        from PIL import ImageGrab  # opcional (pip install pillow)
+        from PIL import ImageGrab  # optional (pip install pillow)
         im = ImageGrab.grab(all_screens=IS_WINDOWS).convert("RGB")
         w, h = im.size
         rgb = im.tobytes()
@@ -886,13 +834,13 @@ def take_screenshot():
         rgb = None
     if rgb is None:
         if not IS_WINDOWS:
-            raise RuntimeError("No Linux, instale o Pillow para eu ver "
-                               "a tela: pip install pillow")
+            raise RuntimeError("On Linux, install Pillow so I can see "
+                               "the screen: pip install pillow")
         w, h, rgb = _capture_gdi(vsx, vsy, vsw, vsh)
     if not IS_WINDOWS:
         vsx, vsy, vsw, vsh = 0, 0, w, h
 
-    # reduz para caber na API (largura alvo ~1280)
+    # shrink to fit the API (target width ~1280)
     f = max(1, (w + 1279) // 1280)
     if f > 1:
         w, h, rgb = _decimate(rgb, w, h, f)
@@ -903,7 +851,7 @@ def take_screenshot():
 
 
 def _post_vision(content_parts, max_tokens=500):
-    """Chama o modelo de visão (com retentativa p/ 429)."""
+    """Calls the vision model (retries on 429)."""
     last = None
     for attempt in range(7):
         body = {
@@ -932,36 +880,36 @@ def _post_vision(content_parts, max_tokens=500):
             if e.code in (429, 500, 503):
                 time.sleep(4 + attempt * 3)   # 4,7,10,13,16,19 s
                 continue
-            raise RuntimeError(f"modelo de visão falhou ({last})")
+            raise RuntimeError(f"vision model failed ({last})")
         except Exception as e:
             last = str(e)
             time.sleep(2)
-    raise RuntimeError(f"modelo de visão sobrecarregado ({last})")
+    raise RuntimeError(f"vision model overloaded ({last})")
 
 
 def _try_parse_json(s):
-    """Várias estratégias de parsing tolerante."""
+    """Several tolerant parsing strategies."""
     try:
         return json.loads(s)
     except Exception:
         pass
-    c = re.sub(r",\s*([}\]])", r"\1", s)          # vírgulas sobrando
+    c = re.sub(r",\s*([}\]])", r"\1", s)          # leftover commas
     try:
         return json.loads(c)
     except Exception:
         pass
     try:
         import ast
-        return ast.literal_eval(c)                # estilo Python
+        return ast.literal_eval(c)                # Python style
     except Exception:
         pass
-    c2 = re.sub(r"'([^'\\]*)'", r'"\1"', c)       # aspas simples -> duplas
+    c2 = re.sub(r"'([^'\\]*)'", r'"\1"', c)       # single quotes -> double quotes
     try:
         return json.loads(c2)
     except Exception:
         pass
     c3 = re.sub(r"([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)",
-                r'\1"\2"\3', c2)                  # chaves sem aspas
+                r'\1"\2"\3', c2)                  # unquoted keys
     try:
         return json.loads(c3)
     except Exception:
@@ -970,7 +918,7 @@ def _try_parse_json(s):
 
 
 def _extract_json(text, prefer_key=None):
-    """Extrai o primeiro dict válido da resposta do modelo."""
+    """Extracts the first valid dict from the model's response."""
     planos = []
     for m in re.finditer(r"\{[^{}]*\}", text, re.S):
         obj = _try_parse_json(m.group(0))
@@ -980,46 +928,46 @@ def _extract_json(text, prefer_key=None):
             planos.append(obj)
     if planos:
         return planos[0]
-    # 2) maior bloco entre chaves (JSON aninhado)
+    # 2) largest brace block (nested JSON)
     m = re.search(r"\{.*\}", text, re.S)
     if m:
         obj = _try_parse_json(m.group(0))
         if isinstance(obj, dict):
             return obj
-    raise ValueError("JSON invalido do modelo: " +
+    raise ValueError("Invalid JSON from model: " +
                      text[:150].replace("\n", " "))
 
 
 def vision_decide(goal, log, shot):
-    """Pergunta ao modelo de visão qual ação tomar. Coordenadas 0-1000."""
+    """Asks the vision model which action to take. Coordinates 0-1000."""
     prompt = (
-        "Voce controla o PC do usuario (Windows) para a assistente Lumi.\n"
-        f"OBJETIVO: {goal}\n"
-        f"ACOES JA FEITAS: {log or 'nenhuma'}\n"
-        f"A imagem e um print da tela AGORA ({shot['w']}x{shot['h']}).\n"
-        "Responda SOMENTE com um JSON valido, nada fora dele:\n"
-        '{"acao":"clicar"|"duplo"|"escrever"|"enter"|"concluido"|"falhou",'
-        '"x":<int 0-1000>,"y":<int 0-1000>,"texto":"...",'
-        '"resposta":"<frase curta em portugues para o usuario>"}\n'
-        "- x,y sao coordenadas NORMALIZADAS de 0 a 1000 apontando o CENTRO "
+        "You control the user's PC (Windows) for the assistant Lumi.\n"
+        f"GOAL: {goal}\n"
+        f"ACTIONS ALREADY DONE: {log or 'none'}\n"
+        f"The image is a screenshot of the screen RIGHT NOW ({shot['w']}x{shot['h']}).\n"
+        "Reply ONLY with a valid JSON, nothing outside it:\n"
+        '{"action":"click"|"double"|"write"|"enter"|"done"|"failed",'
+        '"x":<int 0-1000>,"y":<int 0-1000>,"text":"...",'
+        '"reply":"<short sentence in English for the user>"}\n'
+        "- x,y are NORMALIZED coordinates from 0 to 1000 pointing at the CENTER "
         "do elemento na imagem.\n"
-        "- escrever: clique no campo (x,y) e texto = o que digitar.\n"
-        "- concluido: apenas se o objetivo ja aparece cumprido na tela.\n"
-        "- falhou: se o alvo nao existe ou e impossivel; explique na "
+        "- escrever: click on the field (x,y) and texto = what to type.\n"
+        "- concluido: only if the goal already appears fulfilled on the screen.\n"
+        "- falhou: if the target does not exist or is impossible; explain in "
         "resposta.")
     content = _post_vision([
         {"type": "image_url",
          "image_url": {"url": f"data:image/jpeg;base64,{shot['b64']}"}},
         {"type": "text", "text": prompt},
     ])
-    # resposta bruta salva para diagnóstico
+    # raw response saved for diagnostics
     try:
         with open(os.path.join(os.environ["TEMP"], "lumi_vision_raw.txt"),
                   "w", encoding="utf-8") as f:
             f.write(content)
     except Exception:
         pass
-    return _extract_json(content, prefer_key="acao")
+    return _extract_json(content, prefer_key="action")
 
 
 def vision_describe(shot):
@@ -1027,33 +975,33 @@ def vision_describe(shot):
         {"type": "image_url",
          "image_url": {"url": f"data:image/jpeg;base64,{shot['b64']}"}},
         {"type": "text", "text":
-            "Descreva brevemente o que ha nesta tela do PC, em portugues, "
-            "em no maximo 3 frases curtas. Mencione janelas e botoes "
-            "visiveis."},
+            "Briefly describe what is on this PC screen, in English, "
+            "in at most 3 short sentences. Mention visible windows "
+            "and buttons."},
     ], max_tokens=200)
     return content.strip()
 
 
 def vision_locate(alvo, shot):
-    """Pede ao modelo de visao a CAIXA (bounding box) do elemento.
-    Retorna dict com x1,y1,x2,y2 normalizados 0-1000 (e acao='falhou')."""
+    """Asks the vision model for the element's BOX (bounding box).
+    Returns a dict with x1,y1,x2,y2 normalized 0-1000 (and acao='falhou')."""
     NL = chr(10)
     Q = chr(34)
     prompt = (
-        "A imagem e um print da tela do PC do usuario "
+        "The image is a screenshot of the user's PC screen "
         f"({shot['w']}x{shot['h']})." + NL +
-        f"LOCALIZE o elemento: {alvo}" + NL +
-        "Responda SOMENTE com um JSON valido, nada fora dele:" + NL +
-        "{" + Q + "acao" + Q + ":" + Q + "ok" + Q + "," + Q + "caixa" + Q +
-        ":[<x1>,<y1>,<x2>,<y2>]," + Q + "resposta" + Q + ":" + Q +
-        "<frase curta em portugues>" + Q + "}" + NL +
-        "- caixa = cantos do MENOR retangulo que contem TODO o elemento, "
-        "coordenadas NORMALIZADAS de 0 a 1000 (x1,y1 = canto superior "
-        "esquerdo; x2,y2 = canto inferior direito)." + NL +
-        "- Se incluir texto/botao, cubra o elemento inteiro sem sobrar "
-        "muito espaco." + NL +
-        "- Se o elemento NAO existir na tela, responda com acao falhou e "
-        "na resposta diga o que voce ve de parecido, se houver.")
+        f"LOCATE the element: {alvo}" + NL +
+        "Reply ONLY with a valid JSON, nothing outside it:" + NL +
+        "{" + Q + "action" + Q + ":" + Q + "ok" + Q + "," + Q + "box" + Q +
+        ":[<x1>,<y1>,<x2>,<y2>]," + Q + "reply" + Q + ":" + Q +
+        "<short sentence in English>" + Q + "}" + NL +
+        "- caixa = corners of the SMALLEST rectangle containing the ENTIRE element, "
+        "NORMALIZED coordinates from 0 to 1000 (x1,y1 = top-left "
+        "corner; x2,y2 = bottom-right corner)." + NL +
+        "- If it includes text/button, cover the whole element without "
+        "leaving much extra space." + NL +
+        "- If the element does NOT exist on screen, reply with acao falhou and "
+        "in the resposta say what similar thing you see, if any.")
     content = _post_vision([
         {"type": "image_url",
          "image_url": {"url": "data:image/jpeg;base64," + shot["b64"]}},
@@ -1065,11 +1013,11 @@ def vision_locate(alvo, shot):
             f.write(content)
     except Exception:
         pass
-    return _extract_json(content, prefer_key="acao")
+    return _extract_json(content, prefer_key="action")
 
 
 def _to_real(x_norm, y_norm, shot):
-    """Converte coords normalizadas (0-1000) do modelo em pixels reais."""
+    """Converts the model's normalized coords (0-1000) into real pixels."""
     rx = int(shot["left"] + float(x_norm) / 1000.0 * shot["vw"])
     ry = int(shot["top"] + float(y_norm) / 1000.0 * shot["vh"])
     rx = max(shot["left"], min(rx, shot["left"] + shot["vw"] - 1))
@@ -1078,7 +1026,7 @@ def _to_real(x_norm, y_norm, shot):
 
 
 # ----------------------------------------------------------------------------
-# VOZ (TTS)
+# VOICE (TTS)
 # ----------------------------------------------------------------------------
 class Speaker:
     def __init__(self):
@@ -1099,8 +1047,8 @@ class Speaker:
             for v in engine.getProperty("voices"):
                 vid = (getattr(v, "id", "") or "") + \
                       (getattr(v, "name", "") or "")
-                if "pt" in vid.lower() or "portug" in vid.lower() \
-                        or "maria" in vid.lower():
+                if "en" in vid.lower() or "english" in vid.lower() \
+                        or "zira" in vid.lower() or "david" in vid.lower():
                     engine.setProperty("voice", v.id)
                     break
             engine.setProperty("rate", 178)
@@ -1124,7 +1072,7 @@ class Speaker:
                     subprocess.run(["powershell", "-NoProfile", "-Command", ps],
                                    timeout=90, creationflags=0x08000000)
                 else:
-                    subprocess.run(["espeak", "-v", "pt-br", text],
+                    subprocess.run(["espeak", text],
                                    timeout=60)
             except Exception:
                 pass
@@ -1133,7 +1081,7 @@ class Speaker:
 
 
 # ----------------------------------------------------------------------------
-# WEBCAM (opcional)
+# WEBCAM (optional)
 # ----------------------------------------------------------------------------
 class EyeTracker:
     def __init__(self):
@@ -1145,14 +1093,14 @@ class EyeTracker:
 
     def start(self):
         if self.active:
-            return True, "A webcam já está ligada!"
+            return True, "The webcam is already on!"
         self.error = None
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
         time.sleep(1.2)
         if self.error:
             return False, self.error
-        return True, "Câmera ligada! Estou olhando para você."
+        return True, "Camera on! I am looking at you."
 
     def stop(self):
         self._stop.set()
@@ -1161,16 +1109,16 @@ class EyeTracker:
 
     def _run(self):
         try:
-            import cv2  # opcional
+            import cv2  # optional
         except Exception:
-            self.error = ("Preciso do pacote opencv-python para te ver. "
-                          "Instale com:  pip install opencv-python")
+            self.error = ("I need the opencv-python package to see you. "
+                          "Install it with:  pip install opencv-python")
             return
         cap = None
         try:
             cap = cv2.VideoCapture(0)
             if not cap.isOpened():
-                self.error = "Não encontrei nenhuma webcam conectada."
+                self.error = "I could not find any connected webcam."
                 return
             cascade = cv2.CascadeClassifier(
                 cv2.data.haarcascades +
@@ -1195,7 +1143,7 @@ class EyeTracker:
                     self.look["y"] *= 0.9
                 time.sleep(0.08)
         except Exception as e:
-            self.error = f"Erro na webcam: {e}"
+            self.error = f"Webcam error: {e}"
         finally:
             self.active = False
             if cap is not None:
@@ -1203,12 +1151,12 @@ class EyeTracker:
 
 
 # ----------------------------------------------------------------------------
-# EMOÇÃO DA RESPOSTA
+# RESPONSE EMOTION
 # ----------------------------------------------------------------------------
-HAPPY_W = ["legal", "ótimo", "otimo", "obrigad", "😄", "😊", "🎉", "❤",
-           "haha", "kkk", "parabéns", "sucesso"]
-SAD_W = ["sinto muito", "desculp", "triste", "infelizmente", "erro", "falhou"]
-SURPRISED_W = ["uau", "nossa", "wow", "?!", "incrível", "caramba"]
+HAPPY_W = ["cool", "great", "nice", "thanks", "😄", "😊", "🎉", "❤",
+           "haha", "lol", "congrats", "success"]
+SAD_W = ["sorry", "my bad", "sad", "unfortunately", "error", "failed"]
+SURPRISED_W = ["wow", "whoa", "oh my", "?!", "amazing", "unbelievable"]
 
 
 def detect_emotion(text: str) -> str:
@@ -1240,7 +1188,7 @@ TEAR = "#6FB7FF"
 GRAY = "#BDBDBD"
 CUR_W, CUR_H = 64, 72
 
-# Sprite do cursor (setinha): X = contorno escuro, # = preenchimento ciano
+# Cursor sprite (arrow): X = dark outline, # = cyan fill
 ARROW = [
     "X..........",
     "XX.........",
@@ -1261,14 +1209,14 @@ ARROW = [
     "......X##X.",
     ".......XX..",
 ]
-AX0, AY0 = 3, 3   # offset do cursor dentro da grade
+AX0, AY0 = 3, 3   # cursor offset inside the grid
 
 
 class LumiApp:
     def __init__(self):
-        # JANELA PRINCIPAL = a janelinha de conversa (normal, interativa)
+        # MAIN WINDOW = the little chat window (normal, interactive)
         self.root = tk.Tk()
-        self.root.title("Lumi — sua assistente")
+        self.root.title("Lumi — your assistant")
         self.root.geometry("400x540+60+100")
         self.root.configure(bg="#202020")
         self.root.protocol("WM_DELETE_WINDOW", self.hide_chat)
@@ -1276,19 +1224,19 @@ class LumiApp:
         self.screen_w = self.root.winfo_screenwidth()
         self.screen_h = self.root.winfo_screenheight()
 
-        # ---------------- subsistemas ----------------
+        # ---------------- subsystems ----------------
         self.speaker = Speaker()
         self.eye = EyeTracker()
         self.ui_queue = queue.Queue()
         self.history = []
         self.click_mode = False
-        self.pending_type = None     # texto a digitar após o clique
+        self.pending_type = None     # text to type after the click
         self.perm_modes = {
-            "ver_tela": load_prefs().get("ver_tela", "perguntar"),
-            "apertar_enter": load_prefs().get("apertar_enter", "perguntar"),
+            "see_screen": load_prefs().get("see_screen", "ask"),
+            "press_enter_key": load_prefs().get("press_enter_key", "ask"),
         }
 
-        # ---------------- PET (janela flutuante) ----------------
+        # ---------------- PET (floating window) ----------------
         self.pet = tk.Toplevel(self.root)
         self.pet.overrideredirect(True)
         self.pet.attributes("-topmost", True)
@@ -1315,7 +1263,7 @@ class LumiApp:
         self.next_idle_action = time.time() + random.uniform(6, 10)
         self.click_target = None
 
-        # ---------------- overlay de cliques (tela toda) ----------------
+        # ---------------- click overlay (full screen) ----------------
         self.overlay = tk.Toplevel(self.root)
         self.overlay.overrideredirect(True)
         self.overlay.geometry(f"{self.screen_w}x{self.screen_h}+0+0")
@@ -1330,7 +1278,7 @@ class LumiApp:
         self.pet.bind("<Escape>", self._cancel_click_mode)
         self._select_deadline = 0.0
 
-        # ---------------- interação com o pet ----------------
+        # ---------------- pet interaction ----------------
         self.canvas.bind("<Button-1>", self._on_pet_press)
         self.canvas.bind("<B1-Motion>", self._on_pet_drag)
         self.canvas.bind("<ButtonRelease-1>", self._on_pet_release)
@@ -1338,34 +1286,34 @@ class LumiApp:
         self._drag = None
 
         self.menu = tk.Menu(self.root, tearoff=0, font=("Courier New", 10))
-        self.menu.add_command(label="💬  Conversar", command=self.show_chat)
-        self.menu.add_command(label="👆  Clicar onde eu apontar",
+        self.menu.add_command(label="💬  Chat", command=self.show_chat)
+        self.menu.add_command(label="👆  Click where I point",
                               command=self.start_click_mode)
-        self.menu.add_command(label="🕹  Cursor flutuante",
+        self.menu.add_command(label="🕹  Floating cursor",
                               command=self.toggle_float_cursor)
-        self.menu.add_command(label="📷  Olhar para mim (webcam)",
+        self.menu.add_command(label="📷  Look at me (webcam)",
                               command=self.toggle_webcam)
-        self.menu.add_command(label="⚙  Configurar IA (provedor/chave)",
+        self.menu.add_command(label="⚙  Configure AI (provider/key)",
                               command=lambda: config_dialog(self.root))
-        self.menu.add_command(label="🚶  Pausar caminhada",
+        self.menu.add_command(label="🚶  Pause walking",
                               command=self.toggle_walk)
         self.menu.add_separator()
-        self.menu.add_command(label="❌  Sair", command=self.quit)
+        self.menu.add_command(label="❌  Quit", command=self.quit)
 
-        # ---------------- mini cursor flutuante ----------------
+        # ---------------- mini floating cursor ----------------
         self.cursor_win = None
 
-        # ---------------- UI da conversa ----------------
+        # ---------------- chat UI ----------------
         self._build_chat()
 
         self.tick()
-        self.pet.after(700, lambda: self.show_bubble("Oi! Sou a Lumi"))
+        self.pet.after(700, lambda: self.show_bubble("Hi! I'm Lumi"))
         self.pet.after(1000, lambda: self.speaker.say(
-            "Olá! Sou a Lumi. Pode pedir: clique aqui, escreva um texto, "
-            "ou abrir o cursor flutuante."))
+            "Hi! I'm Lumi. You can ask: click here, write a text, "
+            "or open the floating cursor."))
 
     # =====================================================================
-    # JANELINHA DE CONVERSA
+    # CHAT WINDOW
     # =====================================================================
     def _build_chat(self):
         header = tk.Frame(self.root, bg="#1E1E1E")
@@ -1397,14 +1345,14 @@ class LumiApp:
         self.entry.pack(fill="x", padx=2, pady=2, ipady=9)
         self.entry.bind("<Return>", lambda e: self.send_message())
 
-        self._placeholder = "  > Digite aqui e aperte Enter..."
+        self._placeholder = "  > Type here and press Enter..."
         self._has_placeholder = True
         self.entry.insert(0, self._placeholder)
         self.entry.config(fg="#777777")
         self.entry.bind("<FocusIn>", self._clear_placeholder)
         self.entry.bind("<FocusOut>", self._put_placeholder)
 
-        tk.Button(self.root, text="[ ENVIAR ]", command=self.send_message,
+        tk.Button(self.root, text="[ SEND ]", command=self.send_message,
                   bg="#558B2F", fg="white", relief="flat",
                   font=("Courier New", 12, "bold"),
                   activebackground="#689F38", activeforeground="white",
@@ -1412,11 +1360,11 @@ class LumiApp:
                                        ipady=6)
 
         self._chat_append("sys",
-                          "Tenho FERRAMENTAS! Peca: 'abra o bloco de notas' | "
-                          "'clique no botao enviar' | 'escreva bom dia e de "
-                          "enter' | 'rola a pagina pra cima' | 'o que voce "
-                          "ve na tela?' | 'apontar' | 'abrir cursor "
-                          "flutuante'")
+                          "I have TOOLS! Try: 'open notepad' | "
+                          "'click the send button' | 'write good morning "
+                          "and press enter' | 'scroll the page up' | 'what "
+                          "do you see on screen?' | 'point' | 'open "
+                          "floating cursor'")
 
     def show_chat(self):
         self.root.deiconify()
@@ -1425,7 +1373,7 @@ class LumiApp:
 
     def hide_chat(self):
         self.root.withdraw()
-        self.show_bubble("Volto quando chamar!")
+        self.show_bubble("Back when you call!")
 
     def _clear_placeholder(self, _ev=None):
         if self._has_placeholder:
@@ -1441,7 +1389,7 @@ class LumiApp:
 
     def _chat_append(self, who, text, typewriter=False):
         log = self.log
-        # se há um "máquina de escrever" pendente, finaliza-o imediatamente
+        # if a "typewriter" is pending, finish it immediately
         if getattr(self, "_tw_after", None):
             try:
                 self.root.after_cancel(self._tw_after)
@@ -1460,7 +1408,7 @@ class LumiApp:
             log.configure(state="disabled")
             log.see("end")
             return
-        name = "Você" if who == "you" else "Lumi"
+        name = "You" if who == "you" else "Lumi"
         tag = "you" if who == "you" else "lumi"
         log.insert("end", f"{name}:  ", tag)
         if typewriter:
@@ -1488,62 +1436,61 @@ class LumiApp:
             log.see("end")
 
     # =====================================================================
-    # COMANDOS EXECUTÁVEIS (interpretados antes da API)
+    # EXECUTABLE COMMANDS (interpreted before the API)
     # =====================================================================
-    CLICK_WORDS = ("clique", "clica", "clicar", "click", "aperte o botao",
-                   "aperte o botão")
-    TYPE_WORDS = ("escreva", "escreve", "digite", "digita", "escrever",
-                  "digitar")
+    CLICK_WORDS = ("click", "click on", "press the button", "press ok",
+                   "press enter")
+    TYPE_WORDS = ("write", "type", "type in", "enter text")
 
     def try_command(self, text):
-        """Atalhos instantâneos. False = vai para o chat com ferramentas."""
+        """Instant shortcuts. False = goes to the chat with tools."""
         t = text.lower().strip()
 
-        # ---- cursor flutuante ----
+        # ---- floating cursor ----
         if "cursor" in t:
-            if any(w in t for w in ("flutuante", "mini", "soltar", "abrir",
-                                    "ativar", "criar")):
+            if any(w in t for w in ("float", "mini", "drop", "open",
+                                    "activate", "create")):
                 self.toggle_float_cursor()
                 on = self.cursor_win is not None
                 self._local_reply(
-                    "Cursor flutuante ativado! Arraste a mãozinha e clique "
-                    "nela para clicar onde ela estiver." if on else
-                    "Cursor flutuante fechado.")
+                    "Floating cursor on! Drag the little hand and click "
+                    "it to click wherever it is." if on else
+                    "Floating cursor closed.")
                 return True
 
-        # ---- modo apontar manual ----
-        if re.search(r"\bapontar\b", t):
-            self._local_reply("Modo apontar aberto: clique no alvo na tela!")
+        # ---- manual pointing mode ----
+        if re.search(r"\bpoint\b", t):
+            self._local_reply("Pointing mode open: click the target on screen!")
             self.start_click_mode()
             return True
 
-        # ---- clique com local explícito (instantâneo, sem API) ----
+        # ---- click with explicit location (instant, no API) ----
         if any(w in t for w in self.CLICK_WORDS):
-            double = "duplo" in t or "duas vezes" in t
+            double = "double" in t or "twice" in t
             m = (re.search(r'\(\s*(-?\d+)\s*[,;x ]\s*(-?\d+)\s*\)', t) or
                  re.search(r'x\s*=\s*(-?\d+)\D+y\s*=\s*(-?\d+)', t))
             if m:
                 tx, ty = int(m.group(1)), int(m.group(2))
                 self._guided_click(tx, ty, double=double)
-                self._local_reply(f"Andando até ({tx}, {ty}) para clicar!")
+                self._local_reply(f"Walking to ({tx}, {ty}) to click!")
                 return True
-            if "centro" in t:
+            if "center" in t:
                 tx, ty = self.screen_w // 2, self.screen_h // 2
                 self._guided_click(tx, ty, double=double)
-                self._local_reply("Indo clicar no centro da tela!")
+                self._local_reply("Going to click the center of the screen!")
                 return True
-            if "aqui" in t or "mouse" in t:
+            if "here" in t or "mouse" in t:
                 mx, my = get_mouse_pos()
                 self._guided_click(mx, my, double=double)
-                self._local_reply("Cliquei onde está o seu mouse!")
+                self._local_reply("Clicked where your mouse is!")
                 return True
-            # sem local explícito: deixa o modelo decidir com as ferramentas
+            # no explicit location: let the model decide with the tools
             return False
 
-        # ---- descrever / olhar a tela (direto) ----
-        if re.search(r"(ve[jé]\s+a\s+tela|o\s+que\s+voc[eê]\s+(v[eé]|t[aá]\s*"
-                     r"vendo|est[aá]\s*vendo)|descreva\s+a\s+tela|"
-                     r"print\s+da\s+tela|o\s+que\s+t[aá]\s+na\s+tela)", t):
+        # ---- describe / look at the screen (direct) ----
+        if re.search(r"(look\s+at\s+the\s+screen|what\s+do\s+you\s+(see|"
+                     r"are\s*seeing)|describe\s+the\s+screen|"
+                     r"screenshot\s+of\s+the\s+screen|what\s+is\s+on\s+the\s+screen)", t):
             self._describe_screen()
             return True
 
@@ -1555,18 +1502,18 @@ class LumiApp:
         self.speaker.say(text)
 
     # =====================================================================
-    # FERRAMENTAS (function calling) — o modelo decide e executa
+    # TOOLS (function calling) — the model decides and executes
     # =====================================================================
     # =====================================================================
-    # PERMISSÃO PARA VER A TELA
+    # PERMISSION TO SEE THE SCREEN
     # =====================================================================
     def _ask_permission(self, key, titulo, linha1, linha2):
-        """True se permitido. Se 'perguntar', abre o diálogo (na thread da
-        UI) e bloqueia a thread chamante até responder."""
-        modo = self.perm_modes.get(key, "perguntar")
-        if modo == "sempre":
+        """True if allowed. If 'ask', opens the dialog (on the UI
+        thread) and blocks the calling thread until answered."""
+        modo = self.perm_modes.get(key, "ask")
+        if modo == "always":
             return True
-        if modo == "nunca":
+        if modo == "never":
             return False
         box = {"ev": threading.Event(), "allow": False}
         self.ui_queue.put(("perm", (box, key, titulo, linha1, linha2)))
@@ -1575,34 +1522,34 @@ class LumiApp:
 
     def _screen_permission(self):
         return self._ask_permission(
-            "ver_tela", "Lumi quer ver a tela",
-            "Lumi precisa OLHAR a tela do PC\npara executar o que você pediu.",
-            "Ela tira um print e envia para a IA.")
+            "see_screen", "Lumi wants to see the screen",
+            "Lumi needs to LOOK at the PC screen\nto do what you asked.",
+            "It takes a screenshot and sends it to the AI.")
 
     def _enter_permission(self):
-        """Para chamar de thread de trabalho (ferramentas)."""
+        """To call from a worker thread (tools)."""
         return self._ask_permission(
-            "apertar_enter", "Lumi quer apertar ENTER",
-            "Lumi vai apertar a tecla ENTER\nno que estiver em foco na tela.",
-            "Isso pode enviar algo (ex.: uma mensagem).")
+            "press_enter_key", "Lumi wants to press ENTER",
+            "Lumi will press the ENTER key\non whatever is focused on screen.",
+            "This may submit something (e.g. a message).")
 
     def _enter_permission_ui(self):
-        """Para chamar da thread da UI (fluxo guiado): diálogo modal."""
-        modo = self.perm_modes.get("apertar_enter", "perguntar")
-        if modo == "sempre":
+        """To call from the UI thread (guided flow): modal dialog."""
+        modo = self.perm_modes.get("press_enter_key", "ask")
+        if modo == "always":
             return True
-        if modo == "nunca":
+        if modo == "never":
             return False
         box = {"ev": threading.Event(), "allow": False}
         win = self._build_perm_dialog(
-            box, "apertar_enter", "Lumi quer apertar ENTER",
-            "Lumi vai apertar a tecla ENTER\nno que estiver em foco na tela.",
-            "Isso pode enviar algo (ex.: uma mensagem).")
+            box, "press_enter_key", "Lumi wants to press ENTER",
+            "Lumi will press the ENTER key\non whatever is focused on screen.",
+            "This may submit something (e.g. a message).")
         self.root.wait_window(win)
         return box["allow"]
 
     def _shot_if_allowed(self):
-        """Print da tela se permitido; None se o usuário negou."""
+        """Screenshot if allowed; None if the user denied."""
         if not self._screen_permission():
             return None
         return take_screenshot()
@@ -1625,15 +1572,15 @@ class LumiApp:
                  bg="#202020", fg="#9E9E9E",
                  font=("Courier New", 8)).pack(padx=14, pady=(0, 8))
         lembrar = tk.BooleanVar(value=False)
-        tk.Checkbutton(win, text="Relembre minha escolha",
+        tk.Checkbutton(win, text="Remember my choice",
                        variable=lembrar, bg="#202020", fg="#E0E0E0",
                        activebackground="#202020", activeforeground="#E0E0E0",
                        selectcolor="#353535",
                        font=("Courier New", 8)).pack(padx=14, pady=(0, 8))
 
         def escolha(tipo):
-            box["allow"] = tipo in ("sempre", "vez")
-            if lembrar.get() and tipo in ("sempre", "nunca"):
+            box["allow"] = tipo in ("always", "once")
+            if lembrar.get() and tipo in ("always", "never"):
                 self.perm_modes[key] = tipo
                 prefs = load_prefs()
                 prefs[key] = tipo
@@ -1643,19 +1590,19 @@ class LumiApp:
 
         btns = tk.Frame(win, bg="#202020")
         btns.pack(padx=14, pady=(0, 12))
-        tk.Button(btns, text="Permitir sempre", width=14,
-                  command=lambda: escolha("sempre"),
+        tk.Button(btns, text="Always allow", width=14,
+                  command=lambda: escolha("always"),
                   font=("Courier New", 8, "bold")).grid(row=0, column=0,
                                                         padx=3)
-        tk.Button(btns, text="Dessa vez", width=10,
-                  command=lambda: escolha("vez"),
+        tk.Button(btns, text="Just this once", width=10,
+                  command=lambda: escolha("once"),
                   font=("Courier New", 8, "bold")).grid(row=0, column=1,
                                                         padx=3)
-        tk.Button(btns, text="Nunca", width=8,
-                  command=lambda: escolha("nunca"),
+        tk.Button(btns, text="Never", width=8,
+                  command=lambda: escolha("never"),
                   font=("Courier New", 8, "bold")).grid(row=0, column=2,
                                                         padx=3)
-        win.protocol("WM_DELETE_WINDOW", lambda: escolha("fechar"))
+        win.protocol("WM_DELETE_WINDOW", lambda: escolha("close"))
         x0 = self.root.winfo_x() + 60
         y0 = self.root.winfo_y() + 60
         win.geometry(f"+{x0}+{y0}")
@@ -1665,53 +1612,53 @@ class LumiApp:
         self._build_perm_dialog(*data)
 
     def exec_tool(self, name, args):
-        """Executa uma ferramenta e devolve o resultado (texto) ao modelo."""
+        """Runs a tool and returns the result (text) to the model."""
         try:
-            if name == "olhar_tela":
+            if name == "look_screen":
                 shot = self._shot_if_allowed()
                 if shot is None:
-                    return ("PERMISSAO_NEGADA: o usuario nao deixou ver a "
-                            "tela. Nao repita a ferramenta; explique.")
+                    return ("PERMISSION_DENIED: the user did not allow screen viewing. "
+                            "Do not repeat the tool; explain.")
                 return vision_describe(shot)
 
-            if name == "clicar_em":
-                alvo = str(args.get("descricao", ""))[:200]
+            if name == "click_on":
+                alvo = str(args.get("description", ""))[:200]
                 shot = self._shot_if_allowed()
                 if shot is None:
-                    return ("PERMISSAO_NEGADA: o usuario nao deixou ver a "
-                            "tela. Nao repita a ferramenta; explique.")
-                dec = vision_decide(f"Clique no elemento: {alvo}", "", shot)
-                if str(dec.get("acao", "")).lower() == "falhou":
-                    return ("ELEMENTO_NAO_ENCONTRADO: " +
-                            str(dec.get("resposta", ""))[:150])
+                    return ("PERMISSION_DENIED: the user did not allow screen viewing. "
+                            "Do not repeat the tool; explain.")
+                dec = vision_decide(f"Click on the element: {alvo}", "", shot)
+                if str(dec.get("action", "")).lower() == "failed":
+                    return ("ELEMENT_NOT_FOUND: " +
+                            str(dec.get("reply", ""))[:150])
                 x, y = dec.get("x"), dec.get("y")
                 if x is None or y is None:
-                    return ("ELEMENTO_NAO_ENCONTRADO: o modelo de visao nao "
-                            "retornou coordenadas")
+                    return ("ELEMENT_NOT_FOUND: the vision model did not "
+                            "return coordinates")
                 rx, ry = _to_real(x, y, shot)
                 self._quick_click_fx(rx, ry)
                 real_mouse_click(rx, ry, blocking=True)
-                return f"OK: cliquei em ({rx}, {ry}) no alvo '{alvo}'"
+                return f"OK: clicked at ({rx}, {ry}) on target '{alvo}'"
 
-            if name == "localizar_na_tela":
-                alvo = str(args.get("descricao", ""))[:200]
+            if name == "locate_on_screen":
+                alvo = str(args.get("description", ""))[:200]
                 shot = self._shot_if_allowed()
                 if shot is None:
-                    return ("PERMISSAO_NEGADA: o usuario nao deixou ver a "
-                            "tela. Nao repita a ferramenta; explique.")
+                    return ("PERMISSION_DENIED: the user did not allow screen viewing. "
+                            "Do not repeat the tool; explain.")
                 dec = vision_locate(alvo, shot)
-                if str(dec.get("acao", "")).lower() == "falhou":
-                    return ("ELEMENTO_NAO_ENCONTRADO: " +
-                            str(dec.get("resposta", ""))[:150])
-                caixa = dec.get("caixa")
+                if str(dec.get("action", "")).lower() == "failed":
+                    return ("ELEMENT_NOT_FOUND: " +
+                            str(dec.get("reply", ""))[:150])
+                caixa = dec.get("box")
                 if (not isinstance(caixa, (list, tuple)) or
                         len(caixa) != 4):
-                    return ("LOCALIZACAO_FALHOU: o modelo de visao nao "
-                            "retornou a caixa do elemento")
+                    return ("LOCATION_FAILED: the vision model did not "
+                            "return the element box")
                 try:
                     x1n, y1n, x2n, y2n = (float(v) for v in caixa)
                 except (TypeError, ValueError):
-                    return "LOCALIZACAO_FALHOU: caixa invalida"
+                    return "LOCATION_FAILED: invalid box"
                 if x2n < x1n:
                     x1n, x2n = x2n, x1n
                 if y2n < y1n:
@@ -1720,58 +1667,57 @@ class LumiApp:
                 ax2, ay2 = _to_real(x2n, y2n, shot)
                 cx, cy = (ax1 + ax2) // 2, (ay1 + ay2) // 2
                 self._quick_click_fx(cx, cy)
-                return (f"OK: '{alvo}' esta na caixa "
+                return (f"OK: '{alvo}' is in the box "
                         f"({ax1},{ay1})-({ax2},{ay2}) pixels; "
-                        f"centro=({cx},{cy}); "
-                        f"tamanho={ax2 - ax1}x{ay2 - ay1}px")
+                        f"center=({cx},{cy}); "
+                        f"size={ax2 - ax1}x{ay2 - ay1}px")
 
-            if name == "clicar_coordenada":
+            if name == "click_at":
                 rx = int(args.get("x", 0))
                 ry = int(args.get("y", 0))
                 self._quick_click_fx(rx, ry)
-                real_mouse_click(rx, ry, double=bool(args.get("duplo")),
+                real_mouse_click(rx, ry, double=bool(args.get("double")),
                                  blocking=True)
-                return f"OK: cliquei em ({rx}, {ry})"
+                return f"OK: clicked at ({rx}, {ry})"
 
-            if name == "digitar_texto":
-                txt = str(args.get("texto", ""))
-                quer_enter = bool(args.get("apertar_enter"))
+            if name == "write_text":
+                txt = str(args.get("text", ""))
+                quer_enter = bool(args.get("press_enter_key"))
                 if quer_enter and not self._enter_permission():
                     type_text(txt, enter_after=False, blocking=True)
-                    return ("OK: digitei o texto, mas o usuario NAO "
-                            "autorizou apertar Enter. Nao insista.")
+                    return ("OK: typed the text, but the user did NOT "
+                            "authorize pressing Enter. Do not insist.")
                 type_text(txt, enter_after=quer_enter, blocking=True)
-                msg = f"OK: digitei '{txt[:40]}'"
-                return msg + (" e apertei Enter" if quer_enter else "")
+                msg = f"OK: typed '{txt[:40]}'"
+                return msg + (" and pressed Enter" if quer_enter else "")
 
-            if name == "teclar_enter":
+            if name == "press_enter":
                 if not self._enter_permission():
-                    return ("NEGADO: o usuario nao autorizou apertar "
-                            "Enter. Nao insista.")
+                    return ("DENIED: the user did not authorize "
+                            "pressing Enter. Do not insist.")
                 type_text("", enter_after=True, blocking=True)
-                return "OK: apertei Enter"
+                return "OK: pressed Enter"
 
-            if name == "rolar_pagina":
-                delta = 120 * max(1, int(args.get("cliques", 3)))
-                if str(args.get("direcao", "baixo")).lower() in ("baixo",
-                                                                 "down"):
+            if name == "scroll_page":
+                delta = 120 * max(1, int(args.get("clicks", 3)))
+                if str(args.get("direction", "down")).lower() in ("down",):
                     delta = -delta
                 for _ in range(3):
                     mouse_scroll(delta // 3)
                     time.sleep(0.08)
-                return "OK: rolei a pagina"
+                return "OK: scrolled the page"
 
-            if name == "abrir_modo_apontar":
+            if name == "open_pointing_mode":
                 self.ui_queue.put(("point", None))
-                return ("OK: modo apontar aberto; o usuario vai clicar no "
-                        "alvo na tela")
+                return ("OK: pointing mode open; the user will click the "
+                        "target on screen")
 
-            return f"ferramenta desconhecida: {name}"
+            return f"unknown tool: {name}"
         except Exception as e:
-            return f"ERRO na ferramenta {name}: {e}"
+            return f"ERROR in tool {name}: {e}"
 
     def chat_tool_loop(self, user_text):
-        """Conversa com ferramentas: o modelo pode chamar varias ate 8 rodas."""
+        """Chat with tools: the model may call several, up to 8 rounds."""
         msgs = [{"role": "system", "content": SYSTEM_PROMPT}]
         for h in self.history[-8:]:
             msgs.append(h)
@@ -1782,8 +1728,8 @@ class LumiApp:
                 msg = data["choices"][0]["message"]
                 tcs = msg.get("tool_calls")
                 if not tcs:
-                    return (msg.get("content") or "").strip() or "Prontinho!"
-                # repassa a mensagem do assistente com os pedidos de tool
+                    return (msg.get("content") or "").strip() or "All done!"
+                # passes along the assistant message with the tool requests
                 clean = {"role": "assistant",
                          "content": msg.get("content") or "",
                          "tool_calls": tcs}
@@ -1803,22 +1749,22 @@ class LumiApp:
                                  "tool_call_id": tc.get("id", ""),
                                  "content": str(result)[:800]})
                 continue
-            return ("Usei várias ferramentas mas não concluí tudo. "
-                    "Quer que eu tente de novo?")
+            return ("I used several tools but didn't finish everything. "
+                    "Want me to try again?")
         except Exception as e:
-            return f"Deu erro ao usar as ferramentas ({e})"
+            return f"Error while using the tools ({e})"
 
     # =====================================================================
-    # AGENTE DE VISÃO (o modelo VÊ a tela e executa)
+    # VISION AGENT (the model SEES the screen and acts)
     # =====================================================================
     def _start_vision_agent(self, goal):
         if getattr(self, "agent_busy", False):
-            self._local_reply("Calma, ainda estou fazendo a terea anterior!")
+            self._local_reply("Hold on, I'm still busy with the previous task!")
             return
         self.agent_busy = True
         self.base_expr = "thinking"
-        self.show_bubble("Vendo a tela...", secs=8)
-        self._chat_append("sys", "👀 Vou olhar a tela e executar: " + goal)
+        self.show_bubble("Looking at the screen...", secs=8)
+        self._chat_append("sys", "👀 I'll look at the screen and do: " + goal)
         threading.Thread(target=self._vision_agent_work, args=(goal,),
                          daemon=True).start()
 
@@ -1827,104 +1773,104 @@ class LumiApp:
         try:
             for step in range(4):
                 self.ui_queue.put(
-                    ("agent", f"Passo {step + 1}/4: olhando a tela..."))
+                    ("agent", f"Step {step + 1}/4: looking at the screen..."))
                 shot = self._shot_if_allowed()
                 if shot is None:
                     self.ui_queue.put(
-                        ("reply", "Você não me deixou ver a tela, então "
-                                  "não consegui fazer. Me dá permissão "
-                                  "na próxima?"))
+                        ("reply", "You didn't let me see the screen, so "
+                                  "I couldn't do it. Give me permission "
+                                  "next time?"))
                     return
                 dec = vision_decide(goal, "; ".join(log), shot)
-                acao = str(dec.get("acao", "")).lower().strip()
-                resposta = str(dec.get("resposta", "")).strip()
+                acao = str(dec.get("action", "")).lower().strip()
+                resposta = str(dec.get("reply", "")).strip()
 
-                if acao == "concluido":
-                    self.ui_queue.put(("agent", "Tarefa concluída!"))
+                if acao == "done":
+                    self.ui_queue.put(("agent", "Task complete!"))
                     self.ui_queue.put(
-                        ("reply", resposta or "Prontinho, consegui!"))
+                        ("reply", resposta or "All done, I did it!"))
                     return
-                if acao == "falhou":
+                if acao == "failed":
                     self.base_expr = "sad"
                     self.ui_queue.put(
                         ("reply",
-                         resposta or "Não encontrei isso na tela..."))
+                         resposta or "I couldn't find that on the screen..."))
                     return
 
                 x, y = dec.get("x"), dec.get("y")
                 if x is None or y is None:
-                    log.append("passo sem coordenadas")
+                    log.append("step without coordinates")
                     continue
                 rx, ry = _to_real(x, y, shot)
-                self.ui_queue.put(("agent", f"Acao: {acao} em ({rx}, {ry})"))
+                self.ui_queue.put(("agent", f"Action: {acao} at ({rx}, {ry})"))
 
-                if acao == "duplo":
+                if acao == "double":
                     self._quick_click_fx(rx, ry)
                     real_mouse_click(rx, ry, double=True, blocking=True)
-                    log.append(f"duplo clique ({rx},{ry})")
-                elif acao in ("clicar", "click"):
+                    log.append(f"double click ({rx},{ry})")
+                elif acao in ("click", "click"):
                     self._quick_click_fx(rx, ry)
                     real_mouse_click(rx, ry, blocking=True)
-                    log.append(f"clicou ({rx},{ry})")
-                elif acao == "escrever":
+                    log.append(f"clicked ({rx},{ry})")
+                elif acao == "write":
                     self._quick_click_fx(rx, ry)
                     real_mouse_click(rx, ry, blocking=True)
                     time.sleep(0.7)
-                    txt = str(dec.get("texto", ""))
+                    txt = str(dec.get("text", ""))
                     type_text(txt, blocking=True)
-                    log.append(f"escreveu '{txt[:25]}'")
+                    log.append(f"typed '{txt[:25]}'")
                 elif acao == "enter":
                     if self._enter_permission():
                         type_text("", enter_after=True, blocking=True)
                         log.append("enter")
                     else:
-                        log.append("enter negado pelo usuario")
+                        log.append("enter denied by user")
                 else:
-                    log.append(f"acao desconhecida: {acao}")
+                    log.append(f"unknown action: {acao}")
                 time.sleep(1.4)
 
             self.base_expr = "sad"
             self.ui_queue.put(
-                ("reply", "Tentei 4 passos e não concluí. Abri o modo "
-                          "apontar para você me mostrar o alvo!"))
+                ("reply", "I tried 4 steps and didn't finish. I opened the "
+                          "pointing mode so you can show me the target!"))
             self.ui_queue.put(("point", None))
         except Exception as e:
             self.base_expr = "sad"
             self.ui_queue.put(
-                ("reply", f"Não consegui usar a visão agora ({e}). "
-                          "Abri o modo apontar para você me guiar!"))
+                ("reply", f"Couldn't use vision right now ({e}). "
+                          "I opened the pointing mode so you can guide me!"))
             self.ui_queue.put(("point", None))
         finally:
             self.agent_busy = False
 
     def _describe_screen(self):
         if getattr(self, "agent_busy", False):
-            self._local_reply("Espera, estou ocupada!")
+            self._local_reply("Wait, I'm busy!")
             return
         self.agent_busy = True
         self.base_expr = "thinking"
-        self.show_bubble("Olhando...", secs=8)
-        self._chat_append("sys", "👀 Tirando um print da tela...")
+        self.show_bubble("Looking...", secs=8)
+        self._chat_append("sys", "👀 Taking a screenshot...")
 
         def work():
             try:
                 shot = self._shot_if_allowed()
                 if shot is None:
                     self.ui_queue.put(
-                        ("reply", "Tudo bem, não vou olhar a tela! "
-                                  "Se mudar de ideia, é só pedir de novo."))
+                        ("reply", "Okay, I won't look at the screen! "
+                                  "If you change your mind, just ask again."))
                     return
                 desc = vision_describe(shot)
                 self.ui_queue.put(("reply", desc))
             except Exception as e:
                 self.ui_queue.put(
-                    ("reply", f"Não consegui ver a tela agora ({e})."))
+                    ("reply", f"Couldn't see the screen right now ({e})."))
             finally:
                 self.agent_busy = False
         threading.Thread(target=work, daemon=True).start()
 
     # =====================================================================
-    # ENVIO DE MENSAGEM
+    # SENDING A MESSAGE
     # =====================================================================
     def send_message(self):
         if self._has_placeholder:
@@ -1938,12 +1884,12 @@ class LumiApp:
         if self.try_command(text):
             return
 
-        # caminho normal: conversa COM ferramentas (o modelo decide agir)
+        # normal path: chat WITH tools (the model decides to act)
         self.history.append({"role": "user", "content": text})
         if len(self.history) > 16:
             self.history = self.history[-16:]
         self.base_expr = "thinking"
-        self.show_bubble("Pensando...")
+        self.show_bubble("Thinking...")
 
         def work():
             reply = self.chat_tool_loop(text)
@@ -1960,15 +1906,15 @@ class LumiApp:
         self.speaker.say(reply)
 
     # =====================================================================
-    # LAÇO PRINCIPAL
+    # MAIN LOOP
     # =====================================================================
     def tick(self):
         now = time.time()
 
-        # falha segura: modo apontar nunca fica preso na tela
+        # failsafe: pointing mode never stays stuck on screen
         if self.click_mode and now > self._select_deadline:
             self._cancel_click_mode()
-            self.show_bubble("Modo apontar cancelado")
+            self.show_bubble("Pointing mode canceled")
 
         try:
             while True:
@@ -1981,13 +1927,13 @@ class LumiApp:
                     self.show_bubble(data[:36], secs=3)
                 elif kind == "point":
                     self._chat_append(
-                        "sys", "Modo apontar aberto: clique no alvo na tela.")
+                        "sys", "Pointing mode open: click the target on screen.")
                     self.start_click_mode()
                 elif kind == "perm":
                     self._show_perm_dialog(data)
                 elif kind == "error":
                     self.base_expr = "sad"
-                    self.show_bubble("Ops, deu erro")
+                    self.show_bubble("Oops, an error happened")
                     self._chat_append("lumi", data)
                     self.speaker.say(data)
         except queue.Empty:
@@ -2041,7 +1987,7 @@ class LumiApp:
         self.root.after(70, self.tick)
 
     # =====================================================================
-    # DESENHO — bichinho pixelado estilo Tamagotchi
+    # DRAWING — Tamagotchi-style pixel pet
     # =====================================================================
     def _rect(self, c, ox, oy, gx, gy, col, w=1, h=1):
         c.create_rectangle(ox + gx * PX, oy + gy * PX,
@@ -2065,14 +2011,14 @@ class LumiApp:
         ox = (PET_W - GW * PX) / 2
         oy = PET_H - GH * PX - 8 - bob
 
-        # sombra
+        # shadow
         sy = oy + GH * PX + 2
         for i in range(-3, 4):
             c.create_rectangle(ox + (8 + i) * PX, sy,
                                ox + (9 + i) * PX, sy + PX // 2,
                                fill=GRAY, outline="")
 
-        # corpo: cursor ciano envolto por uma nuvem
+        # body: cyan cursor wrapped in a cloud
         arrow = {}
         for j, row in enumerate(ARROW):
             for i, ch in enumerate(row):
@@ -2104,7 +2050,7 @@ class LumiApp:
             self._rect(c, ox, oy, gx, gy,
                        CYAN_DARK if ch == "X" else CYAN)
 
-        # rosto no corpo do cursor
+        # face on the cursor body
         face = []
         le, re_ = 4 + lx, 7 + lx
         ey = 9 + ly
@@ -2156,7 +2102,7 @@ class LumiApp:
             for dgx, dgy in ((14, 7), (15, 4), (15, 1)):
                 self._rect(c, ox, oy, dgx, dgy, OUTLINE)
 
-        # rastro esticado na direção do alvo do clique
+        # trail stretched toward the click target
         if self.state == "clicking" and self.click_target:
             tx0, ty0 = self.click_target
             px, py = ox + 8 * PX, oy + 11 * PX
@@ -2187,7 +2133,7 @@ class LumiApp:
                           fill=OUTLINE, width=bw - 16)
 
     # =====================================================================
-    # INTERAÇÃO COM O PET
+    # PET INTERACTION
     # =====================================================================
     def _on_pet_press(self, ev):
         self._drag = (ev.x, ev.y, self.pet.winfo_x(), self.pet.winfo_y(),
@@ -2234,35 +2180,35 @@ class LumiApp:
 
     def toggle_walk(self):
         self.walk_paused = not self.walk_paused
-        lbl = ("▶  Retomar caminhada" if self.walk_paused
-               else "🚶  Pausar caminhada")
+        lbl = ("▶  Resume walking" if self.walk_paused
+               else "🚶  Pause walking")
         self.menu.entryconfigure(4, label=lbl)
 
     def toggle_webcam(self):
         if self.eye.active:
             self.eye.stop()
-            self.menu.entryconfigure(3, label="📷  Olhar para mim (webcam)")
-            self.show_bubble("Tchau, camera!")
+            self.menu.entryconfigure(3, label="📷  Look at me (webcam)")
+            self.show_bubble("Bye, camera!")
         else:
             ok, msg = self.eye.start()
             if ok:
-                self.menu.entryconfigure(3, label="📷  Desligar webcam")
-                self.show_bubble("Estou te vendo!")
+                self.menu.entryconfigure(3, label="📷  Turn off webcam")
+                self.show_bubble("I can see you!")
             else:
                 self.show_bubble(msg.split("(")[0][:30])
             self._chat_append("sys", msg)
 
     # =====================================================================
-    # CLIQUE ASSISTIDO (overlay)
+    # ASSISTED CLICK (overlay)
     # =====================================================================
     def start_click_mode(self):
         self.click_mode = True
-        self._select_deadline = time.time() + 60   # falha segura: 60 s
+        self._select_deadline = time.time() + 60   # failsafe: 60 s
         self.overlay.deiconify()
         self.overlay.attributes("-topmost", True)
-        # reaplica a cor transparente com a janela já mapeada (fix confiável)
+        # re-applies the transparent color with the window already mapped (reliable fix)
         _set_transparent(self.overlay)
-        # no modo apontar o overlay PRECISA receber o clique
+        # in pointing mode the overlay MUST receive the click
         self.root.update_idletasks()
         set_click_through(self.overlay, False)
         self.ov.delete("all")
@@ -2271,7 +2217,7 @@ class LumiApp:
                                  fill="#1E1E1E", outline="#F5F5F0", width=3)
         self.ov.create_text(
             sw / 2, 42,
-            text=">>  Clique no alvo  (ESC cancela)  <<",
+            text=">>  Click the target  (ESC cancels)  <<",
             fill="white", font=("Courier New", 13, "bold"))
         self.overlay.focus_set()
 
@@ -2289,8 +2235,8 @@ class LumiApp:
         self.click_mode = False
         pending = self.pending_type
         self.pending_type = None
-        # fecha o overlay de tela cheia IMEDIATAMENTE: ele nunca fica mapeado
-        # durante a animação do clique
+        # closes the full-screen overlay IMMEDIATELY: it never stays mapped
+        # during the click animation
         self.ov.delete("all")
         self.overlay.withdraw()
         set_click_through(self.overlay, True)
@@ -2312,7 +2258,7 @@ class LumiApp:
         self.walk_to(target_x, after=arrived)
 
     def _guided_click(self, tx, ty, double=False):
-        """Comando por chat: anda até (tx, ty), anima e clica."""
+        """Chat command: walks to (tx, ty), animates and clicks."""
         def arrived():
             self.state = "clicking"
             self._perform_click(tx, ty, double=double)
@@ -2320,7 +2266,7 @@ class LumiApp:
                      after=arrived)
 
     def _show_fx_window(self, cx, cy, size=360):
-        """Janelinha LOCAL (nunca tela cheia) para a animação do clique."""
+        """Small LOCAL window (never full screen) for the click animation."""
         win = tk.Toplevel(self.root)
         win.overrideredirect(True)
         win.attributes("-topmost", True)
@@ -2336,7 +2282,7 @@ class LumiApp:
         return win, cv
 
     def _draw_hand(self, cv, x, y):
-        """Mãozinha pixelada com o dedinho tocando o ponto (x, y)."""
+        """Pixel hand with the little finger touching the point (x, y)."""
         cv.create_rectangle(x - 5, y - 34, x + 5, y - 12,
                             fill=BODY, outline=OUTLINE, width=3)
         cv.create_rectangle(x - 13, y - 30, x + 13, y - 10,
@@ -2369,8 +2315,8 @@ class LumiApp:
             self.state = "idle"
             self.click_target = None
             self.base_expr = "happy"
-            self.show_bubble("Cliquei!")
-            self.speaker.say("Prontinho, cliquei!")
+            self.show_bubble("Clicked!")
+            self.speaker.say("All done, clicked it!")
         self.root.after(1100, done)
 
     def _perform_type(self, tx, ty, text, enter_after):
@@ -2378,23 +2324,23 @@ class LumiApp:
 
         def typing():
             self.base_expr = "talking"
-            self.show_bubble("Digitando...", secs=2 + len(text) * 0.03)
+            self.show_bubble("Typing...", secs=2 + len(text) * 0.03)
             ok_enter = enter_after and self._enter_permission_ui()
             type_text(text, enter_after=ok_enter)
 
             def done():
                 self.state = "idle"
                 self.base_expr = "happy"
-                msg = f"Escrevi '{text[:30]}'" + \
-                      (" e apertei Enter!" if ok_enter else "!")
-                self.show_bubble("Escrevi!")
+                msg = f"Wrote '{text[:30]}'" + \
+                      (" and pressed Enter!" if ok_enter else "!")
+                self.show_bubble("Wrote!")
                 self._local_reply(msg)
             self.root.after(900 + int(len(text) * 45), done)
 
         self.root.after(1150, typing)
 
     # =====================================================================
-    # MINI CURSOR FLUTUANTE
+    # MINI FLOATING CURSOR
     # =====================================================================
     def toggle_float_cursor(self):
         if self.cursor_win is not None:
@@ -2404,14 +2350,14 @@ class LumiApp:
         win = tk.Toplevel(self.root)
         win.overrideredirect(True)
         win.attributes("-topmost", True)
-        win.attributes("-transparentcolor", TRANS)
+        _set_transparent(win)
         win.configure(bg=TRANS)
         mx, my = get_mouse_pos()
         win.geometry(f"{CUR_W}x{CUR_H}+{mx - CUR_W // 2}+{my - CUR_H // 2}")
         cv = tk.Canvas(win, width=CUR_W, height=CUR_H, bg=TRANS,
                        highlightthickness=0)
         cv.pack()
-        # mãozinha pixelada apontando para baixo
+        # pixel hand pointing down
         cv.create_rectangle(18, 34, 46, 60, fill=BODY, outline=OUTLINE,
                             width=3)
         cv.create_rectangle(26, 8, 38, 38, fill=BODY, outline=OUTLINE,
@@ -2441,13 +2387,13 @@ class LumiApp:
             if not d:
                 return
             if not d[5] and time.time() - d[4] < 0.35:
-                # clique rápido: clica de verdade no centro da mãozinha
+                # quick click: really clicks at the center of the hand
                 cx = win.winfo_x() + CUR_W // 2
                 cy = win.winfo_y() + CUR_H // 2 + 10
                 self._quick_click_fx(cx, cy)
                 real_mouse_click(cx, cy)
             elif d[5]:
-                # soltou depois de arrastar: também clica onde soltou
+                # released after dragging: also clicks where it was released
                 cx = win.winfo_x() + CUR_W // 2
                 cy = win.winfo_y() + CUR_H // 2 + 10
                 self._quick_click_fx(cx, cy)
@@ -2459,7 +2405,7 @@ class LumiApp:
 
         def menu(ev):
             m = tk.Menu(win, tearoff=0, font=("Courier New", 9))
-            m.add_command(label="fechar cursor",
+            m.add_command(label="close cursor",
                           command=self.toggle_float_cursor)
             try:
                 m.tk_popup(ev.x_root, ev.y_root)
@@ -2485,8 +2431,8 @@ class LumiApp:
 
 # ----------------------------------------------------------------------------
 def main():
-    # DPI-aware: coordenadas de clique/captura consistentes em telas com
-    # escala (125%, 150%...)
+    # DPI-aware: consistent click/capture coordinates on screens with
+    # scaling (125%, 150%...)
     if IS_WINDOWS:
         try:
             ctypes.windll.shcore.SetProcessDpiAwareness(2)
@@ -2495,7 +2441,7 @@ def main():
                 ctypes.windll.user32.SetProcessDPIAware()
             except Exception:
                 pass
-    ensure_config()   # pede provedor + chave de API no primeiro uso
+    ensure_config()   # asks for provider + API key on first use
     app = LumiApp()
     app.root.mainloop()
 
