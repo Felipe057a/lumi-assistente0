@@ -1,97 +1,104 @@
-# Lumi 🌥️🖱️ — Assistente de IA pixelada para o Desktop (Windows)
+# Lumi — Assistente de IA pixelada para o Desktop (Windows)
 
-A Lumi é uma assistente estilo *Tamagotchi* que vive no seu desktop: uma
-**setinha de cursor ciano dentro de uma nuvem pixel-art** que conversa com
-você, fala, muda de expressão, anda pela tela e **age de verdade no seu PC**
-usando *function calling* + visão computacional.
+A Lumi é uma assistente estilo Tamagotchi que vive no seu desktop: uma
+setinha de cursor ciano dentro de uma nuvem pixel-art que conversa com você,
+fala, muda de expressão, anda pela tela e age de verdade no seu PC.
 
-## ✨ O que ela faz
+![Lumi](assets/lumi.ico)
 
-- 💬 **Conversa** numa janelinha de chat (texto) e responde **falando** (TTS)
-- 🎭 **Expressões**: feliz, triste, surpresa, pensando, falando (boca animada)
-- 🚶 **Anda pela tela**, pisca e fica balançando (estilo Tamagotchi)
-- 🖱️ **Clica e digita de verdade** no seu PC — o modelo de IA escolhe sozinho
-  quais ferramentas usar: `olhar_tela`, `clicar_em`, `localizar_na_tela`,
-  `clicar_coordenada`, `digitar_texto`, `teclar_enter`, `rolar_pagina`
-- 👀 **Vê sua tela** (screenshot → modelo de visão) para achar botões e campos
-- 🖊️ **Modo apontar**: você clica no alvo e ela vai até lá, anima e clica
-- 🕹️ **Cursor flutuante**: mini cursor arrastável para cliques rápidos
-- 🔒 **Permissões**: ela só olha a tela ou aperta **Enter** se *você* permitir
-  num popup (com "Relembre minha escolha")
+## O que ela faz
 
-## 🚀 Instalação
+- **Conversa** numa janelinha de chat e responde **falando** pelo PC
+- **Muda de expressão** (feliz, triste, surpresa, pensando, falando), pisca
+  e fica balançando estilo Tamagotchi
+- **Anda pela tela** sozinha ou indo até onde você pediu
+- **Clica de verdade** no seu PC, de três formas:
+  - por descrição: "clique no botão enviar" (ela olha a tela e acha o alvo)
+  - por coordenada: "clique em (500, 300)"
+  - modo apontar: você clica no alvo e ela vai até lá, anima e clica
+- **Digita texto** (com acentos) em campos, janelas e caixinhas
+- **Aperta Enter** e **rola a página**
+- **Vê sua tela** e descreve o que está nela quando você perguntar
+- **Acha elementos** pela descrição e calcula as coordenadas antes de clicar
+- Tem um **cursor flutuante** que você arrasta e clica mais rápido
+- Se você tiver webcam, ela **segue seu rosto com os olhos** (opcional)
 
-Requer **Python 3.8+** (testado no Windows 10/11).
+## Como usar
+
+Requer Python 3.8+ no Windows.
 
 ```bash
-git clone https://github.com/SEU-USUARIO/lumi-assistente.git
+git clone https://github.com/Felipe01000001/lumi-assistente.git
 cd lumi-assistente
 python lumi_assistente.py
 ```
 
-No **primeiro uso** aparece a tela de configuração: escolha o **provedor**,
-cole sua **chave de API** e confirme os modelos. A chave é salva **apenas no
-seu computador**, em `%APPDATA%\Lumi\config.json` — nunca no código.
+Na primeira vez aparece a configuração: escolha o **provedor** (Z.ai/GLM,
+OpenAI, OpenRouter ou uma URL compatível que você informar), cole sua
+**chave de API** e confirme os modelos. A chave é salva só no seu
+computador, em `%APPDATA%\Lumi\config.json` — nunca no código.
 
-### Provedores suportados
+Depois disso:
 
-| Provedor | Endpoint (OpenAI-compatible) | Modelos padrão |
-|---|---|---|
-| Z.ai (GLM) | `api.z.ai/api/paas/v4` | `glm-4.7-flash` / visão `glm-4.6v-flash` |
-| OpenAI | `api.openai.com/v1` | `gpt-4o-mini` |
-| OpenRouter | `openrouter.ai/api/v1` | `google/gemini-flash-1.5` |
-| Compatível (URL própria) | você informa | você informa |
-
-Qualquer endpoint compatível com o formato da API OpenAI funciona
-(LM Studio, Ollama com modo OpenAI, Groq etc.) — escolha
-**"Compatível (URL própria)"** e informe a URL completa de `/chat/completions`.
-
-### Extras opcionais
-
-```bash
-pip install pyttsx3         # voz TTS local melhor (sem PowerShell)
-pip install opencv-python   # seguir seu rosto com a webcam
-```
-
-Sem eles a Lumi usa TTS do Windows e ignora a webcam.
-
-## 🕹️ Como usar
-
-- **Clique simples nela** → abre a janelinha de conversa
-- **Botão direito nela** → menu (clicar onde apontar, cursor flutuante,
-  webcam, configurar IA, sair)
-- **Arraste** para reposicionar
+- **Clique nela** → abre a janelinha de conversa
+- **Botão direito nela** → menu com clicar onde apontar, cursor flutuante,
+  webcam, configuração da IA e sair
+- **Arraste** para mudar ela de lugar
 
 Exemplos de pedidos no chat:
 
 ```
 clique no botão enviar
-abra a calculadora
-pesquise gatos no navegador
-escreva bom dia no campo e aperte enter
-o que você vê na tela?
 clique em (500, 300)
+escreva bom dia no campo
+o que você vê na tela?
+abrir cursor flutuante
 ```
 
-## 🔐 Privacidade e segurança
+Você acompanha o que ela está fazendo pelas mensagens da própria conversa
+(ex.: `🛠 clicar_em`, `🛠 olhar_tela`).
 
-- A **chave de API nunca vai para o código** — fica em
-  `%APPDATA%\Lumi\config.json` (fora do repositório)
-- Prints de tela e presses de **Enter** sempre passam por um popup de
-  confirmação seu
-- Os prints são enviados **somente** ao provedor de IA que você configurou
+## Permissões
 
-## 📁 Estrutura
+Duas coisas ela nunca faz sem você confirmar num popup:
 
+- **Olhar a tela** (tirar print e enviar para a IA) — popup com
+  "Permitir sempre", "Dessa vez" e "Nunca", com a opção
+  "Relembre minha escolha"
+- **Apertar Enter** — mesmo popup, mesma lógica, porque Enter pode
+  enviar algo sem querer
+
+## O que ela NÃO faz no PC
+
+Para não criar expectativa errada, o que está fora do alcance dela hoje:
+
+- **Não abre programas pelo nome** — não existe uma ferramenta "abra o
+  Chrome" no código dela; o máximo que acontece é ela tentar clicar no
+  menu Iniciar e nos ícones que enxergar na tela, como faria com o dedo
+- **Não usa atalhos de teclado** (Ctrl+C, Alt+Tab, Windows+D...) — a única
+  tecla que ela aperta é Enter, e só com a sua permissão
+- **Não lê, move ou apaga arquivos** — ela não enxerga seu disco, só a tela
+- **Não executa comandos** no terminal, PowerShell ou CMD
+- **Não escuta você falar** — a entrada é pelo teclado, na janelinha
+- **Não fica vigiando a tela** — ela só tira print na hora em que vai
+  executar algo ou quando você pede, e sempre com a sua permissão
+- **Não acerta sempre** — a visão dela é um modelo de IA lendo um print;
+  em telas muito cheias ela pode se confundir e clicar errado (e aí vale
+  usar o modo apontar)
+
+## Extras opcionais
+
+```bash
+pip install pyttsx3         # voz TTS local melhor
+pip install opencv-python   # seguir seu rosto com a webcam
 ```
-lumi-assistente/
-├── lumi_assistente.py   # app completo (arquivo único)
-├── assets/lumi.ico      # ícone pixel-art
-├── README.md
-├── LICENSE
-└── requirements.txt
-```
 
-## 📄 Licença
+Sem eles, ela usa a voz do próprio Windows e ignora a webcam.
+
+## Contribuidores
+
+- **Felipe01000001**
+
+## Licença
 
 MIT — veja [LICENSE](LICENSE).
