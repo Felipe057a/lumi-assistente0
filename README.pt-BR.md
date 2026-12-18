@@ -6,7 +6,7 @@ distribuir e contribuir.
 
 *Read this in [English](README.md).*
 
-A Lumi é uma assistente estilo Tamagotchi que vive no seu desktop. Ela é
+A Lumi é uma assistente estilo pixel pet que vive no seu desktop. Ela é
 uma setinha de cursor ciano dentro de uma nuvem de pixel art. Conversa com
 você, fala, muda de expressão, anda pela tela e age de verdade no seu PC
 usando *function calling* e visão computacional.
@@ -17,7 +17,7 @@ usando *function calling* e visão computacional.
 
 Ela conversa com você numa janelinha de chat e responde falando pelo PC. A
 expressão dela muda enquanto fala (feliz, triste, surpresa, pensando), ela
-pisa os olhos e fica balançando estilo Tamagotchi, e anda pela tela sozinha
+pisa os olhos e fica balançando estilo pixel pet, e anda pela tela sozinha
 ou indo até onde você pediu.
 
 Ela clica de verdade, de três formas. Você pode descrever o alvo ("clique
