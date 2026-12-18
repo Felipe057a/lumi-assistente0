@@ -4,6 +4,8 @@
 assets live in this repository — feel free to study, modify, distribute and
 contribute.
 
+*Leia em [português](README.pt-BR.md).*
+
 Lumi is a Tamagotchi-style assistant that lives on your desktop: a **cyan
 cursor inside a fluffy pixel-art cloud** that chats with you, speaks out
 loud, changes expressions, walks around the screen and **actually acts on
@@ -140,7 +142,8 @@ lumi-assistente/
 ├── lumi_assistente.py    # all of Lumi: pet, chat, tools, vision and TTS
 ├── assets/
 │   └── lumi.ico          # pixel-art icon (cloud + cyan cursor)
-├── README.md
+├── README.md             # this file
+├── README.pt-BR.md       # Portuguese version
 ├── LICENSE               # MIT
 ├── requirements.txt      # optional: pyttsx3, opencv-python (pillow on Linux)
 └── .gitignore            # protects config.json and local keys
