@@ -1,4 +1,4 @@
-![Lumi](assets/lumi-banner.png)
+![Lumi](assets/lumi-banner.svg)
 
 # Lumi, a pixel art assistant for your desktop (Windows & Linux)
 
@@ -8,7 +8,7 @@ and contribute.
 
 *Leia em [português](README.pt-BR.md).*
 
-Lumi is a little assistant in Tamagotchi style that lives on your desktop.
+Lumi is a little assistant in pixel-art style that lives on your desktop.
 She is a cyan cursor inside a fluffy pixel art cloud. She chats with you,
 speaks out loud, changes expressions, walks around the screen and really
 acts on your PC using function calling and computer vision.
@@ -19,7 +19,7 @@ acts on your PC using function calling and computer vision.
 
 She talks to you in a small chat window and answers by voice. Her
 expression changes while she talks (happy, sad, surprised, thinking), she
-blinks and bounces around like a Tamagotchi, and she walks across the
+blinks and bounces around like a pixel pet, and she walks across the
 screen on her own or heads to wherever you asked.
 
 She clicks for real, in three ways. You can describe the target ("click
