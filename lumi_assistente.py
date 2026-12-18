@@ -950,11 +950,11 @@ def vision_decide(goal, log, shot):
         '"x":<int 0-1000>,"y":<int 0-1000>,"text":"...",'
         '"reply":"<short sentence in English for the user>"}\n'
         "- x,y are NORMALIZED coordinates from 0 to 1000 pointing at the CENTER "
-        "do elemento na imagem.\n"
-        "- escrever: click on the field (x,y) and texto = what to type.\n"
-        "- concluido: only if the goal already appears fulfilled on the screen.\n"
-        "- falhou: if the target does not exist or is impossible; explain in "
-        "resposta.")
+        "of the element in the image.\n"
+        "- write: click on the field (x,y) and text = what to type.\n"
+        "- done: only if the goal already appears fulfilled on the screen.\n"
+        "- failed: if the target does not exist or is impossible; explain in "
+        "reply.")
     content = _post_vision([
         {"type": "image_url",
          "image_url": {"url": f"data:image/jpeg;base64,{shot['b64']}"}},
@@ -984,7 +984,7 @@ def vision_describe(shot):
 
 def vision_locate(alvo, shot):
     """Asks the vision model for the element's BOX (bounding box).
-    Returns a dict with x1,y1,x2,y2 normalized 0-1000 (and acao='falhou')."""
+    Returns a dict with x1,y1,x2,y2 normalized 0-1000 (and action='failed')."""
     NL = chr(10)
     Q = chr(34)
     prompt = (
@@ -995,13 +995,13 @@ def vision_locate(alvo, shot):
         "{" + Q + "action" + Q + ":" + Q + "ok" + Q + "," + Q + "box" + Q +
         ":[<x1>,<y1>,<x2>,<y2>]," + Q + "reply" + Q + ":" + Q +
         "<short sentence in English>" + Q + "}" + NL +
-        "- caixa = corners of the SMALLEST rectangle containing the ENTIRE element, "
+        "- box = corners of the SMALLEST rectangle containing the ENTIRE element, "
         "NORMALIZED coordinates from 0 to 1000 (x1,y1 = top-left "
         "corner; x2,y2 = bottom-right corner)." + NL +
         "- If it includes text/button, cover the whole element without "
         "leaving much extra space." + NL +
-        "- If the element does NOT exist on screen, reply with acao falhou and "
-        "in the resposta say what similar thing you see, if any.")
+        "- If the element does NOT exist on screen, reply with failed and "
+        "in the reply say what similar thing you see, if any.")
     content = _post_vision([
         {"type": "image_url",
          "image_url": {"url": "data:image/jpeg;base64," + shot["b64"]}},
@@ -1066,13 +1066,17 @@ class Speaker:
                     ps = ("Add-Type -AssemblyName System.Speech; "
                           "$s = New-Object "
                           "System.Speech.Synthesis.SpeechSynthesizer; "
+                          "$v = $s.GetInstalledVoices() | "
+                          "Where-Object { $_.VoiceInfo.Culture.Name -like "
+                          "'en*' } | Select-Object -First 1; "
+                          "if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }; "
                           "$s.Rate = 2; "
                           f"$s.Speak('{text.replace(chr(39), chr(39) * 2)}'); "
                           "$s.Dispose()")
                     subprocess.run(["powershell", "-NoProfile", "-Command", ps],
                                    timeout=90, creationflags=0x08000000)
                 else:
-                    subprocess.run(["espeak", text],
+                    subprocess.run(["espeak", "-v", "en-us", text],
                                    timeout=60)
             except Exception:
                 pass
