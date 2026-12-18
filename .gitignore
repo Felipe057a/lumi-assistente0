@@ -7,15 +7,16 @@ dist/
 .venv/
 venv/
 env/
+*.bak
 
-# Configuração local (NUNCA commitar chaves de API)
+# Local configuration (NEVER commit API keys)
 config.json
 lumi_prefs.json
 *.local.json
 .env
 .env.*
 
-# SO / editor
+# OS / editor
 .DS_Store
 Thumbs.db
 desktop.ini
