@@ -68,6 +68,14 @@ Duas coisas ela nunca faz sem você confirmar num popup:
 - **Apertar Enter** — mesmo popup, mesma lógica, porque Enter pode
   enviar algo sem querer
 
+## ⚠️ Aviso
+
+A Lumi é um modelo de IA olhando prints e clicando por conta própria: **ela
+pode cometer erros** — clicar no lugar errado, digitar onde não devia e,
+com isso, **fechar janelas ou perder o que você estava fazendo**
+(sem salvar, por exemplo). Use-a com tarefas que você não se importa de
+refazer, e desconfie dela perto de trabalhos não salvos.
+
 ## O que ela NÃO faz no PC
 
 Para não criar expectativa errada, o que está fora do alcance dela hoje:
