@@ -25,7 +25,6 @@ Execute:  python lumi_assistente.py
 
 import base64
 import ctypes
-from ctypes import wintypes
 import json
 import math
 import os
@@ -40,6 +39,15 @@ import tkinter as tk
 import urllib.request
 import urllib.error
 import zlib
+import sys
+
+# ----------------------------------------------------------------------------
+# PLATAFORMA: Windows nativo; Linux via X11 (libX11) + xdotool + Pillow
+# ----------------------------------------------------------------------------
+IS_WINDOWS = (os.name == "nt")
+IS_LINUX = sys.platform.startswith("linux")
+if IS_WINDOWS:
+    from ctypes import wintypes
 
 # ----------------------------------------------------------------------------
 # CONFIGURAÇÃO DO PROVEDOR DE IA — pedida no 1º uso, salva FORA do código
@@ -75,9 +83,16 @@ PROVIDERS = {
     },
 }
 
-CONFIG_PATH = os.path.join(
-    os.environ.get("APPDATA") or os.path.expanduser("~"),
-    "Lumi", "config.json")
+def _app_dir():
+    if os.name == "nt":
+        base = os.environ.get("APPDATA") or os.path.expanduser("~")
+        return os.path.join(base, "Lumi")
+    base = os.environ.get("XDG_CONFIG_HOME") or \
+        os.path.join(os.path.expanduser("~"), ".config")
+    return os.path.join(base, "lumi")
+
+
+CONFIG_PATH = os.path.join(_app_dir(), "config.json")
 ICON_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "assets", "lumi.ico")
 
@@ -348,9 +363,7 @@ TOOLS = [
 # ----------------------------------------------------------------------------
 TRANS = "#0a0a0a"
 
-PREFS_PATH = os.path.join(os.environ.get("APPDATA") or
-                          os.path.expanduser("~"), "Lumi",
-                          "lumi_prefs.json")
+PREFS_PATH = os.path.join(_app_dir(), "lumi_prefs.json")
 
 
 def load_prefs():
@@ -370,6 +383,15 @@ def save_prefs(prefs):
     except Exception:
         pass
 
+def _set_transparent(win):
+    """Fundo 'recortado' (Windows; no Linux exige compositor)."""
+    try:
+        _set_transparent(win)
+        return True
+    except Exception:
+        return False
+
+
 GWL_EXSTYLE = -20
 WS_EX_LAYERED = 0x80000
 WS_EX_TRANSPARENT = 0x20
@@ -384,7 +406,8 @@ def _hwnds(widget):
     except Exception:
         pass
     try:
-        out.append(int(ctypes.windll.user32.GetParent(widget.winfo_id())))
+        if IS_WINDOWS:
+            out.append(int(ctypes.windll.user32.GetParent(widget.winfo_id())))
     except Exception:
         pass
     return list(dict.fromkeys(h for h in out if h))
@@ -392,6 +415,8 @@ def _hwnds(widget):
 
 def set_click_through(widget, enable: bool):
     """Torna a janela 'atravessável' pelo mouse (Windows)."""
+    if not IS_WINDOWS:
+        return
     for hwnd in _hwnds(widget):
         try:
             getp = getattr(ctypes.windll.user32, "GetWindowLongPtrW",
@@ -409,21 +434,51 @@ def set_click_through(widget, enable: bool):
 
 
 def get_mouse_pos():
-    pt = wintypes.POINT()
-    ctypes.windll.user32.GetCursorPos(ctypes.byref(pt))
-    return pt.x, pt.y
+    if IS_WINDOWS:
+        pt = wintypes.POINT()
+        ctypes.windll.user32.GetCursorPos(ctypes.byref(pt))
+        return pt.x, pt.y
+    try:
+        lib, dpy = _x11()
+        root = lib.XDefaultRootWindow(dpy)
+        r, c = ctypes.c_ulong(), ctypes.c_ulong()
+        rx, ry = ctypes.c_int(), ctypes.c_int()
+        wx, wy = ctypes.c_int(), ctypes.c_int()
+        m = ctypes.c_uint()
+        if lib.XQueryPointer(dpy, root, ctypes.byref(r), ctypes.byref(c),
+                             ctypes.byref(rx), ctypes.byref(ry),
+                             ctypes.byref(wx), ctypes.byref(wy),
+                             ctypes.byref(m)):
+            return rx.value, ry.value
+    except Exception:
+        pass
+    return 0, 0
 
 
 def real_mouse_click(x: int, y: int, double=False, blocking=False):
     """Move o cursor e clica de verdade (nativo, sem pyautogui)."""
     def work():
         try:
-            ctypes.windll.user32.SetCursorPos(int(x), int(y))
+            if IS_WINDOWS:
+                ctypes.windll.user32.SetCursorPos(int(x), int(y))
+            else:
+                lib, dpy = _x11()
+                root = lib.XDefaultRootWindow(dpy)
+                lib.XWarpPointer(dpy, 0, root, 0, 0, 0, 0, int(x), int(y))
+                lib.XFlush(dpy)
             time.sleep(0.05)
             for _ in range(2 if double else 1):
-                ctypes.windll.user32.mouse_event(2, 0, 0, 0, 0)   # DOWN
-                time.sleep(0.05)
-                ctypes.windll.user32.mouse_event(4, 0, 0, 0, 0)   # UP
+                if IS_WINDOWS:
+                    ctypes.windll.user32.mouse_event(2, 0, 0, 0, 0)   # DOWN
+                    time.sleep(0.05)
+                    ctypes.windll.user32.mouse_event(4, 0, 0, 0, 0)   # UP
+                else:
+                    lib, dpy = _x11()
+                    lib.XTestFakeButtonEvent(dpy, 1, 1)
+                    lib.XFlush(dpy)
+                    time.sleep(0.05)
+                    lib.XTestFakeButtonEvent(dpy, 1, 0)
+                    lib.XFlush(dpy)
                 time.sleep(0.09)
         except Exception:
             pass
@@ -434,33 +489,35 @@ def real_mouse_click(x: int, y: int, double=False, blocking=False):
 
 
 # ---- digitar texto de verdade (SendInput unicode) --------------------------
-PUL = ctypes.POINTER(ctypes.c_ulong)
+if IS_WINDOWS:
+    PUL = ctypes.POINTER(ctypes.c_ulong)
 
 
-class KEYBDINPUT(ctypes.Structure):
-    _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD),
-                ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD),
-                ("dwExtraInfo", PUL)]
+    class KEYBDINPUT(ctypes.Structure):
+        _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD),
+                    ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD),
+                    ("dwExtraInfo", PUL)]
 
 
-class MOUSEINPUT(ctypes.Structure):
-    _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG),
-                ("mouseData", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
-                ("time", wintypes.DWORD), ("dwExtraInfo", PUL)]
+    class MOUSEINPUT(ctypes.Structure):
+        _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG),
+                    ("mouseData", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+                    ("time", wintypes.DWORD), ("dwExtraInfo", PUL)]
 
 
-class HARDWAREINPUT(ctypes.Structure):
-    _fields_ = [("uMsg", wintypes.DWORD), ("wParamL", wintypes.WORD),
-                ("wParamH", wintypes.WORD)]
+    class HARDWAREINPUT(ctypes.Structure):
+        _fields_ = [("uMsg", wintypes.DWORD), ("wParamL", wintypes.WORD),
+                    ("wParamH", wintypes.WORD)]
 
 
-class _INPUTunion(ctypes.Union):
-    _fields_ = [("ki", KEYBDINPUT), ("mi", MOUSEINPUT),
-                ("hi", HARDWAREINPUT)]
+    class _INPUTunion(ctypes.Union):
+        _fields_ = [("ki", KEYBDINPUT), ("mi", MOUSEINPUT),
+                    ("hi", HARDWAREINPUT)]
 
 
-class INPUT(ctypes.Structure):
-    _fields_ = [("type", wintypes.DWORD), ("union", _INPUTunion)]
+    class INPUT(ctypes.Structure):
+        _fields_ = [("type", wintypes.DWORD), ("union", _INPUTunion)]
+
 
 
 INPUT_KEYBOARD = 1
@@ -478,6 +535,9 @@ def _send_unicode(ch, up=False):
 
 def _type_sync(text: str, enter_after=False):
     try:
+        if not IS_WINDOWS:
+            _type_linux(text, enter_after)
+            return
         for ch in text:
             _send_unicode(ch)
             _send_unicode(ch, up=True)
@@ -508,6 +568,97 @@ def type_text(text: str, enter_after=False, blocking=False):
     else:
         threading.Thread(target=_type_sync, args=(text, enter_after),
                          daemon=True).start()
+
+
+# ----------------------------------------------------------------------------
+# LINUX (X11): mouse/teclado sem dependencias (libX11); xdotool p/ unicode
+# ----------------------------------------------------------------------------
+_x11_lib = None
+_x11_disp = None
+
+
+def _x11():
+    global _x11_lib, _x11_disp
+    if _x11_lib is None:
+        import ctypes.util
+        path = ctypes.util.find_library("X11")
+        if not path:
+            raise RuntimeError("libX11 nao encontrada")
+        lib = ctypes.CDLL(path)
+        lib.XOpenDisplay.restype = ctypes.c_void_p
+        lib.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        lib.XDefaultRootWindow.restype = ctypes.c_ulong
+        lib.XWarpPointer.argtypes = [ctypes.c_void_p, ctypes.c_uint,
+                                     ctypes.c_uint] + [ctypes.c_int] * 6
+        lib.XTestFakeButtonEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint,
+                                             ctypes.c_int]
+        lib.XTestFakeKeyEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint,
+                                          ctypes.c_int, ctypes.c_ulong]
+        lib.XFlush.argtypes = [ctypes.c_void_p]
+        lib.XStringToKeysym.argtypes = [ctypes.c_char_p]
+        lib.XStringToKeysym.restype = ctypes.c_ulong
+        lib.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+        lib.XKeysymToKeycode.restype = ctypes.c_uint
+        lib.XQueryPointer.argtypes = [ctypes.c_void_p, ctypes.c_ulong,
+                                      ctypes.POINTER(ctypes.c_ulong),
+                                      ctypes.POINTER(ctypes.c_ulong),
+                                      ctypes.POINTER(ctypes.c_int),
+                                      ctypes.POINTER(ctypes.c_int),
+                                      ctypes.POINTER(ctypes.c_int),
+                                      ctypes.POINTER(ctypes.c_int),
+                                      ctypes.POINTER(ctypes.c_uint)]
+        _x11_lib = lib
+    if _x11_disp is None:
+        _x11_disp = _x11_lib.XOpenDisplay(None)
+        if not _x11_disp:
+            raise RuntimeError("Nao consegui abrir o display X11")
+    return _x11_lib, _x11_disp
+
+
+def mouse_scroll(delta):
+    """Rodinha do mouse (delta>0 = cima; delta<0 = baixo)."""
+    if IS_WINDOWS:
+        ctypes.windll.user32.mouse_event(0x0800, 0, 0, delta, 0)
+        return
+    try:
+        lib, dpy = _x11()
+        btn = 4 if delta > 0 else 5
+        n = max(1, min(abs(delta) // 120 or 1, 10))
+        for _ in range(n):
+            lib.XTestFakeButtonEvent(dpy, btn, 1)
+            lib.XFlush(dpy)
+            lib.XTestFakeButtonEvent(dpy, btn, 0)
+            lib.XFlush(dpy)
+            time.sleep(0.05)
+    except Exception:
+        pass
+
+
+def _type_linux(text, enter_after):
+    """Digita no Linux: xdotool (unicode correto) ou XTest p/ ASCII."""
+    lib, dpy = _x11()
+    if text:
+        try:
+            subprocess.run(["xdotool", "type", "--delay", "22", "--", text],
+                           timeout=60, check=True)
+        except Exception:
+            for ch in text:
+                ks = lib.XStringToKeysym(ch.encode())
+                kc = lib.XKeysymToKeycode(dpy, ks) if ks else 0
+                if kc:
+                    lib.XTestFakeKeyEvent(dpy, kc, 1, 0)
+                    lib.XFlush(dpy)
+                    lib.XTestFakeKeyEvent(dpy, kc, 0, 0)
+                    lib.XFlush(dpy)
+                time.sleep(0.022)
+    if enter_after:
+        time.sleep(0.15)
+        kc = lib.XKeysymToKeycode(dpy, lib.XStringToKeysym(b"Return"))
+        lib.XTestFakeKeyEvent(dpy, kc, 1, 0)
+        lib.XFlush(dpy)
+        time.sleep(0.05)
+        lib.XTestFakeKeyEvent(dpy, kc, 0, 0)
+        lib.XFlush(dpy)
 
 
 EMOJI_RE = re.compile(
@@ -617,24 +768,28 @@ def api_call_tools(messages):
 # ----------------------------------------------------------------------------
 # CAPTURA DE TELA (ctypes/GDI nativo — o antivírus bloqueava o PowerShell)
 # ----------------------------------------------------------------------------
-class BITMAPINFOHEADER(ctypes.Structure):
-    _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG),
-                ("biHeight", wintypes.LONG), ("biPlanes", wintypes.WORD),
-                ("biBitCount", wintypes.WORD),
-                ("biCompression", wintypes.DWORD),
-                ("biSizeImage", wintypes.DWORD),
-                ("biXPelsPerMeter", wintypes.LONG),
-                ("biYPelsPerMeter", wintypes.LONG),
-                ("biClrUsed", wintypes.DWORD),
-                ("biClrImportant", wintypes.DWORD)]
+if IS_WINDOWS:
+    class BITMAPINFOHEADER(ctypes.Structure):
+        _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG),
+                    ("biHeight", wintypes.LONG), ("biPlanes", wintypes.WORD),
+                    ("biBitCount", wintypes.WORD),
+                    ("biCompression", wintypes.DWORD),
+                    ("biSizeImage", wintypes.DWORD),
+                    ("biXPelsPerMeter", wintypes.LONG),
+                    ("biYPelsPerMeter", wintypes.LONG),
+                    ("biClrUsed", wintypes.DWORD),
+                    ("biClrImportant", wintypes.DWORD)]
 
 
-class BITMAPINFO(ctypes.Structure):
-    _fields_ = [("bmiHeader", BITMAPINFOHEADER),
-                ("bmiColors", wintypes.DWORD * 3)]
+    class BITMAPINFO(ctypes.Structure):
+        _fields_ = [("bmiHeader", BITMAPINFOHEADER),
+                    ("bmiColors", wintypes.DWORD * 3)]
+
 
 
 def _virtual_screen():
+    if not IS_WINDOWS:
+        return 0, 0, 0, 0
     u32 = ctypes.windll.user32
     vsx, vsy = u32.GetSystemMetrics(76), u32.GetSystemMetrics(77)
     vsw, vsh = u32.GetSystemMetrics(78), u32.GetSystemMetrics(79)
@@ -721,13 +876,21 @@ def _decimate(rgb, w, h, f):
 def take_screenshot():
     """Print da tela -> {'b64','w','h','left','top','vw','vh'} (PNG)."""
     vsx, vsy, vsw, vsh = _virtual_screen()
+    rgb = None
     try:
         from PIL import ImageGrab  # opcional (pip install pillow)
-        im = ImageGrab.grab(all_screens=True).convert("RGB")
+        im = ImageGrab.grab(all_screens=IS_WINDOWS).convert("RGB")
         w, h = im.size
         rgb = im.tobytes()
     except Exception:
+        rgb = None
+    if rgb is None:
+        if not IS_WINDOWS:
+            raise RuntimeError("No Linux, instale o Pillow para eu ver "
+                               "a tela: pip install pillow")
         w, h, rgb = _capture_gdi(vsx, vsy, vsw, vsh)
+    if not IS_WINDOWS:
+        vsx, vsy, vsw, vsh = 0, 0, w, h
 
     # reduz para caber na API (largura alvo ~1280)
     f = max(1, (w + 1279) // 1280)
@@ -951,7 +1114,7 @@ class Speaker:
                 if engine is not None:
                     engine.say(text)
                     engine.runAndWait()
-                else:
+                elif IS_WINDOWS:
                     ps = ("Add-Type -AssemblyName System.Speech; "
                           "$s = New-Object "
                           "System.Speech.Synthesis.SpeechSynthesizer; "
@@ -960,6 +1123,9 @@ class Speaker:
                           "$s.Dispose()")
                     subprocess.run(["powershell", "-NoProfile", "-Command", ps],
                                    timeout=90, creationflags=0x08000000)
+                else:
+                    subprocess.run(["espeak", "-v", "pt-br", text],
+                                   timeout=60)
             except Exception:
                 pass
             finally:
@@ -1126,7 +1292,7 @@ class LumiApp:
         self.pet = tk.Toplevel(self.root)
         self.pet.overrideredirect(True)
         self.pet.attributes("-topmost", True)
-        self.pet.attributes("-transparentcolor", TRANS)
+        _set_transparent(self.pet)
         self.pet.configure(bg=TRANS)
         self.x = float(self.screen_w - PET_W - 80)
         self.y = float(self.screen_h - PET_H - 80)
@@ -1154,7 +1320,7 @@ class LumiApp:
         self.overlay.overrideredirect(True)
         self.overlay.geometry(f"{self.screen_w}x{self.screen_h}+0+0")
         self.overlay.attributes("-topmost", True)
-        self.overlay.attributes("-transparentcolor", TRANS)
+        _set_transparent(self.overlay)
         self.ov = tk.Canvas(self.overlay, bg=TRANS, highlightthickness=0)
         self.ov.pack(fill="both", expand=True)
         self.overlay.withdraw()
@@ -1591,8 +1757,7 @@ class LumiApp:
                                                                  "down"):
                     delta = -delta
                 for _ in range(3):
-                    ctypes.windll.user32.mouse_event(0x0800, 0, 0,
-                                                     delta // 3, 0)
+                    mouse_scroll(delta // 3)
                     time.sleep(0.08)
                 return "OK: rolei a pagina"
 
@@ -2096,7 +2261,7 @@ class LumiApp:
         self.overlay.deiconify()
         self.overlay.attributes("-topmost", True)
         # reaplica a cor transparente com a janela já mapeada (fix confiável)
-        self.overlay.attributes("-transparentcolor", TRANS)
+        _set_transparent(self.overlay)
         # no modo apontar o overlay PRECISA receber o clique
         self.root.update_idletasks()
         set_click_through(self.overlay, False)
@@ -2165,7 +2330,7 @@ class LumiApp:
         cv = tk.Canvas(win, bg=TRANS, highlightthickness=0)
         cv.pack(fill="both", expand=True)
         win.update_idletasks()
-        win.attributes("-transparentcolor", TRANS)
+        _set_transparent(win)
         set_click_through(win, True)
         win.lift()
         return win, cv
@@ -2322,13 +2487,14 @@ class LumiApp:
 def main():
     # DPI-aware: coordenadas de clique/captura consistentes em telas com
     # escala (125%, 150%...)
-    try:
-        ctypes.windll.shcore.SetProcessDpiAwareness(2)
-    except Exception:
+    if IS_WINDOWS:
         try:
-            ctypes.windll.user32.SetProcessDPIAware()
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
         except Exception:
-            pass
+            try:
+                ctypes.windll.user32.SetProcessDPIAware()
+            except Exception:
+                pass
     ensure_config()   # pede provedor + chave de API no primeiro uso
     app = LumiApp()
     app.root.mainloop()

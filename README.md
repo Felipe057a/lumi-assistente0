@@ -40,7 +40,20 @@ python lumi_assistente.py
 Na primeira vez aparece a configuração: escolha o **provedor** (Z.ai/GLM,
 OpenAI, OpenRouter ou uma URL compatível que você informar), cole sua
 **chave de API** e confirme os modelos. A chave é salva só no seu
-computador, em `%APPDATA%\Lumi\config.json` — nunca no código.
+computador — em `%APPDATA%\Lumi\config.json` no Windows ou
+`~/.config/lumi/config.json` no Linux — nunca no código.
+
+### No Linux
+
+Funciona em sessões **X11** (Wayland ainda não suportado para o mouse e o
+teclado):
+
+```bash
+sudo apt install xdotool        # digitar texto (com acentos) e cliques
+pip install pillow              # para ela enxergar a tela
+sudo apt install espeak         # voz (opcional)
+python lumi_assistente.py
+```
 
 Depois disso:
 
