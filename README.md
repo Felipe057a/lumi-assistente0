@@ -1,3 +1,5 @@
+![Lumi](assets/lumi-banner.png)
+
 # Lumi, a pixel art assistant for your desktop (Windows & Linux)
 
 Open source under the [MIT](LICENSE) license. All the code and assets are
