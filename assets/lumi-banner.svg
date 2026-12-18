@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400">
+  <rect width="1200" height="400" fill="#20273d"/>
+  <g fill="#f5d76e">
+    <rect x="70" y="55" width="8" height="8"/><rect x="180" y="320" width="8" height="8"/>
+    <rect x="1080" y="60" width="8" height="8"/><rect x="1140" y="300" width="8" height="8"/>
+    <rect x="950" y="330" width="6" height="6"/><rect x="260" y="70" width="6" height="6"/>
+  </g>
+  <g>
+    <ellipse cx="250" cy="185" rx="105" ry="78" fill="#ffffff"/>
+    <ellipse cx="190" cy="205" rx="70" ry="55" fill="#ffffff"/>
+    <ellipse cx="315" cy="205" rx="70" ry="55" fill="#ffffff"/>
+    <circle cx="220" cy="180" r="10" fill="#20273d"/>
+    <circle cx="285" cy="180" r="10" fill="#20273d"/>
+    <circle cx="223" cy="176" r="3" fill="#ffffff"/>
+    <circle cx="288" cy="176" r="3" fill="#ffffff"/>
+    <ellipse cx="195" cy="205" rx="16" ry="9" fill="#f7b8c4"/>
+    <ellipse cx="312" cy="205" rx="16" ry="9" fill="#f7b8c4"/>
+    <path d="M238 205 Q252 218 268 205" stroke="#20273d" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="205" y="255" width="28" height="16" rx="8" fill="#f5d76e"/>
+    <rect x="272" y="255" width="28" height="16" rx="8" fill="#f5d76e"/>
+  </g>
+  <text x="430" y="130" font-family="Arial, sans-serif" font-size="92" font-weight="bold" letter-spacing="10" fill="#f5d76e">LUMI</text>
+  <text x="435" y="168" font-family="Arial, sans-serif" font-size="24" fill="#c9d1e8">open source &#183; MIT</text>
+  <text x="435" y="225" font-family="Arial, sans-serif" font-size="34" fill="#ffffff">A pixel pet AI that lives on your</text>
+  <text x="435" y="268" font-family="Arial, sans-serif" font-size="34" fill="#ffffff">desktop and really clicks, types and talks</text>
+  <text x="435" y="330" font-family="Arial, sans-serif" font-size="24" fill="#9fe8c1">Windows and Linux &#183; Bring your own AI key</text>
+</svg>
