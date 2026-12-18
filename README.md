@@ -95,6 +95,22 @@ pip install opencv-python   # seguir seu rosto com a webcam
 
 Sem eles, ela usa a voz do próprio Windows e ignora a webcam.
 
+## Estrutura do repositório
+
+```
+lumi-assistente/
+├── lumi_assistente.py    # a Lumi inteira: pet, chat, ferramentas, visão e TTS
+├── assets/
+│   └── lumi.ico          # ícone pixel-art (nuvem + cursor ciano)
+├── README.md
+├── LICENSE               # MIT
+├── requirements.txt      # opcional: pyttsx3 e opencv-python
+└── .gitignore            # protege config.json e chaves locais
+```
+
+A configuração do provedor e da chave **não fica no repositório** — cada
+pessoa que rodar cria a sua em `%APPDATA%\Lumi\config.json` na primeira vez.
+
 ## Contribuidores
 
 - **Felipe01000001**
